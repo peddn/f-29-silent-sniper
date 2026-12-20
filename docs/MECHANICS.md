@@ -119,16 +119,26 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   rasch Fahrt. Die *g-Last* ist das Lastvielfache einer horizontalen Kurve bei der
   Querlage (Tabelle) plus Ziehen – wer nur rollt, zieht automatisch die passende
   g-Last; Ziehen ist gekappt, Drücken wirkt halb. Die *Abrissgeschwindigkeit* wächst
-  mit der Höhe und mit der Wurzel der g-Last, Klappen senken sie. *Durchsacken:* Die
+  mit der Höhe und mit der Wurzel der g-Last, Klappen senken sie (auch unter
+  Last); vom Gewicht hängt sie nicht ab. *Durchsacken:* Die
   Bahn liegt um einen Winkel unter der Nase, der mit dem Verhältnis Abriss- zu
-  aktueller Fahrt (begrenzt) und dem Kosinus der Querlage wächst; nahe und unter der
+  aktueller Fahrt (begrenzt) und dem Kosinus der Querlage wächst. Er setzt nicht
+  erst nahe der Abrissfahrt ein, sondern wächst stetig schon ab einem Mehrfachen
+  davon, und er rechnet mit der Abrissfahrt *unter Last*: Ziehen und Querlage
+  vergrößern ihn unmittelbar. Nahe und unter der
   Abrissfahrt sackt das Flugzeug mit erhobener Nase durch. *Abriss:* Unter der
   Abrissfahrt wird die Nicklage in jedem Bild proportional zum Fahrtdefizit nach
   unten gedrückt, auf dem höchsten Schwierigkeitsgrad und bei Beschädigung doppelt
   so stark, dazu ein Warnton. Es gibt keinen Abrisszustand und keine Hysterese:
-  Reicht die Fahrt wieder, endet das Drücken sofort und stetig. Das „senkrechte
+  Reicht die Fahrt wieder, endet das Drücken sofort und stetig. Weil die Fahrt
+  ohne Energiebilanz ihrer Zielfahrt folgt, bringt die gesenkte Nase sie rasch
+  zurück: Der Abriss beendet sich selbst und kostet für sich wenig Höhe;
+  gefährlich ist der Fahrtverlust davor, und Loslassen hilft sofort (die Last
+  fällt, die Abrissfahrt sinkt). Das „senkrechte
   Absacken“ entsteht aus Durchsacken und stetigem Nickabfall. Nicken ist ein reines
-  Ratenkommando, langsam nur durch Nickabfall und Durchsacken schwach. Mit
+  Ratenkommando, dessen Rate nicht von der Fahrt abhängt: Die Ruder verlieren im
+  Abriss keine Wirkung, wer voll zieht, hält die Nase gegen den Nickabfall und
+  sackt durch. Mit
   eingefahrenem Fahrwerk gibt es auf leichten Stufen in Bodennähe eine
   Abfanghilfe (M-008); der Schub läuft verzögert hoch, fällt aber sofort;
   Turbulenz hängt
@@ -182,9 +192,15 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     ≈ 640 ft.
 - **Abweichungen:** Kräftephysik; Rollen allein zieht keine g-Last (Querlage ohne
   Ziehen ergibt eine sinkende Kurve); der Abriss rastet ein, weil unsere Abrissfahrt
-  am Knüppel hängt und Loslassen ihn sonst sofort beendete – im Original kostet er
-  viel Höhe; die Nase kippt Richtung senkrecht, auch der Anstellwinkel löst aus;
-  Klappen mildern; kein stärkerer Abriss auf hoher Stufe oder bei Schaden.
+  am Knüppel hängt und Loslassen ihn sonst sofort beendete. Unser Abriss ist damit
+  deutlich härter als der des Originals (rund 5000 ft Höhenverlust, Wunsch des
+  Spielers), dort kostet vor allem das Durchsacken Höhe; die Ruder verlieren bei
+  uns im Abriss ihre Wirkung. Dafür kosten Kurven und Ziehen bei uns viel weniger
+  Fahrt. Die Nase kippt Richtung senkrecht, auch der Anstellwinkel löst aus;
+  Klappen mildern und senken nur den 1-g-Anteil der Abrissfahrt; diese hängt vom
+  Gewicht ab; das Durchsacken beginnt erst nahe der 1-g-Abrissfahrt, unabhängig
+  von Knüppel und Querlage; kein stärkerer Abriss auf hoher Stufe oder bei
+  Schaden.
 - **Status:** umgesetzt.
 
 ### M-009 Treibstoff
