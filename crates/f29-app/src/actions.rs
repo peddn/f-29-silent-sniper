@@ -1,6 +1,7 @@
 //! Eine Aktionsliste für Tastatur und Joystick: Beide melden nur, welche
 //! [`Action`] gedrückt bzw. gehalten ist; ausgeführt wird an genau einer
-//! Stelle ([`apply_actions`]). Die Tastaturbelegung steht hier als Tabelle,
+//! Stelle ([`apply_actions`]). Die Tastaturbelegung steht hier als Tabelle
+//! ([`KEYS`], nach dem Original),
 //! die des Joysticks in `config/joystick.cfg`. Achsen (Knüppel, Schub) liest
 //! jedes Gerät selbst (`input.rs`, `joystick.rs`).
 
@@ -10,10 +11,10 @@ use crate::mfd::MfdView;
 use crate::sim::{SimState, SimSystems};
 use crate::view::{ViewMode, ViewSettings};
 use bevy::app::AppExit;
-use bevy::input::keyboard::Key;
 use bevy::prelude::*;
 use f29_core::controls::weapon_flags;
 use f29_core::sensors::LookDir;
+use f29_hud::mfd::RightPage;
 
 pub struct ActionsPlugin;
 
@@ -50,52 +51,67 @@ enum Mod {
     Alt,
 }
 
-/// Tastaturbelegung (physische Tasten; Y/X für den Kartenzoom folgen der
-/// Beschriftung, siehe [`keyboard_actions`]).
-const KEYS: [(KeyCode, Mod, Action); 35] = [
-    (KeyCode::Space, Mod::None, Action::Fire),
+/// Tastaturbelegung nach dem Original, als physische Tasten: Jede Taste
+/// liegt dort, wo sie auf der US-Tastatur des Originals liegt, gleich welche
+/// Tastatur angeschlossen ist. Auf der deutschen heißt `Slash` „-“, `KeyZ`
+/// „Y“; `Minus` und `Equal` (Schub, `input.rs`) heißen „ß“ und „´“.
+const KEYS: [(KeyCode, Mod, Action); 44] = [
+    // Ziffernreihe: Täuschkörper, Störer, Flugzeug (5 und 7 bleiben frei für
+    // Täuschziel und Autopilot, M-018, M-021)
+    (KeyCode::Digit1, Mod::None, Action::Flare),
+    (KeyCode::Digit2, Mod::None, Action::Chaff),
+    (KeyCode::Digit3, Mod::None, Action::IrJammer),
+    (KeyCode::Digit4, Mod::None, Action::Ecm),
+    (KeyCode::Digit6, Mod::None, Action::Gear),
+    (KeyCode::Digit8, Mod::None, Action::BayDoors),
+    (KeyCode::Digit9, Mod::None, Action::Flaps),
+    (KeyCode::Digit0, Mod::None, Action::Airbrake),
+    // Waffen
+    (KeyCode::Space, Mod::None, Action::NextWeapon),
+    (KeyCode::Enter, Mod::None, Action::Fire),
     (KeyCode::Backspace, Mod::None, Action::Gun),
-    (KeyCode::KeyO, Mod::None, Action::BayDoors),
-    (KeyCode::Tab, Mod::None, Action::NextWeapon),
-    (KeyCode::KeyC, Mod::None, Action::Chaff),
-    (KeyCode::KeyT, Mod::None, Action::Flare),
-    (KeyCode::KeyM, Mod::None, Action::Ecm),
-    (KeyCode::KeyU, Mod::None, Action::IrJammer),
+    // Zielsuche und, mit Shift, Blick aus dem Cockpit: links, rechts, hinten, vorn
+    (KeyCode::KeyM, Mod::None, Action::LookLeft),
+    (KeyCode::Comma, Mod::None, Action::LookRight),
+    (KeyCode::Period, Mod::None, Action::LookAft),
+    (KeyCode::Slash, Mod::None, Action::LookForward),
+    (KeyCode::KeyM, Mod::Shift, Action::CockpitLeft),
+    (KeyCode::Comma, Mod::Shift, Action::CockpitRight),
+    (KeyCode::Period, Mod::Shift, Action::CockpitAft),
+    (KeyCode::Slash, Mod::Shift, Action::CockpitForward),
+    // Karte und Zeitraffer
+    (KeyCode::KeyZ, Mod::None, Action::ZoomIn),
+    (KeyCode::KeyX, Mod::None, Action::ZoomOut),
+    (KeyCode::KeyZ, Mod::Shift, Action::TimeWarp),
+    (KeyCode::KeyX, Mod::Shift, Action::TimeNormal),
+    // Anzeigen
+    (KeyCode::F2, Mod::None, Action::HudMode),
+    (KeyCode::F3, Mod::None, Action::MapMode),
+    (KeyCode::F4, Mod::None, Action::Page(RightPage::Target)),
+    (KeyCode::F5, Mod::None, Action::Page(RightPage::Weapons)),
+    (KeyCode::F6, Mod::None, Action::Page(RightPage::Systems)),
+    (KeyCode::F7, Mod::None, Action::Page(RightPage::Mission)),
+    (KeyCode::F10, Mod::None, Action::Page(RightPage::Mission)),
+    // Ansichten
+    (KeyCode::F1, Mod::None, Action::ViewCockpit),
+    (KeyCode::F1, Mod::Shift, Action::ViewChase),
+    (KeyCode::KeyC, Mod::None, Action::WideView),
+    (KeyCode::F10, Mod::Shift, Action::Eject),
+    (KeyCode::KeyP, Mod::Alt, Action::Pause),
+    (KeyCode::KeyQ, Mod::Alt, Action::Quit),
+    (KeyCode::Escape, Mod::None, Action::Quit),
+    // Ohne Gegenstück im Original
+    (KeyCode::Tab, Mod::None, Action::MfdPage),
     (KeyCode::KeyV, Mod::None, Action::Radar),
     (KeyCode::KeyN, Mod::None, Action::NextSteerpoint),
-    (KeyCode::KeyI, Mod::None, Action::LookForward),
-    (KeyCode::KeyL, Mod::None, Action::LookRight),
-    (KeyCode::KeyK, Mod::None, Action::LookAft),
-    (KeyCode::KeyJ, Mod::None, Action::LookLeft),
-    (KeyCode::KeyG, Mod::None, Action::Gear),
-    (KeyCode::KeyF, Mod::None, Action::Flaps),
-    (KeyCode::KeyB, Mod::None, Action::Airbrake),
-    (KeyCode::KeyH, Mod::None, Action::HudMode),
-    (KeyCode::F3, Mod::None, Action::MapMode),
-    (KeyCode::F4, Mod::None, Action::MfdPage),
     (KeyCode::KeyP, Mod::None, Action::Pause),
     (KeyCode::KeyR, Mod::None, Action::Restart),
-    (KeyCode::Escape, Mod::None, Action::Quit),
-    (KeyCode::KeyQ, Mod::Alt, Action::Quit),
-    (KeyCode::KeyT, Mod::Shift, Action::TimeWarp),
-    (KeyCode::F1, Mod::Shift, Action::ViewCockpit),
-    (KeyCode::F2, Mod::Shift, Action::ViewChase),
     (KeyCode::F3, Mod::Shift, Action::Retro),
     (KeyCode::F4, Mod::Shift, Action::HudToggle),
-    (KeyCode::F5, Mod::Shift, Action::WideView),
-    (KeyCode::KeyE, Mod::Ctrl, Action::Eject),
-    (KeyCode::KeyI, Mod::Ctrl, Action::CockpitForward),
-    (KeyCode::KeyJ, Mod::Ctrl, Action::CockpitLeft),
-    (KeyCode::KeyK, Mod::Ctrl, Action::CockpitAft),
-    (KeyCode::KeyL, Mod::Ctrl, Action::CockpitRight),
 ];
 
 /// Tastatur → Aktionen.
-pub fn keyboard_actions(
-    keys: Res<ButtonInput<KeyCode>>,
-    logical: Res<ButtonInput<Key>>,
-    mut actions: ResMut<Actions>,
-) {
+pub fn keyboard_actions(keys: Res<ButtonInput<KeyCode>>, mut actions: ResMut<Actions>) {
     let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
     let ctrl = keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
     let alt = keys.any_pressed([KeyCode::AltLeft, KeyCode::AltRight]);
@@ -112,9 +128,6 @@ pub fn keyboard_actions(
             actions.push(action, keys.just_pressed(key), keys.pressed(key));
         }
     }
-    let typed = |c: &str| logical.just_pressed(Key::Character(c.into()));
-    actions.push(Action::ZoomIn, typed("y") || typed("Y"), false);
-    actions.push(Action::ZoomOut, typed("x") || typed("X"), false);
 }
 
 /// Führt alle Aktionen des Frames aus.
@@ -166,6 +179,7 @@ pub fn apply_actions(
             Action::ZoomOut => mfd.0.zoom_out(),
             Action::MapMode => mfd.0.toggle_map_mode(),
             Action::MfdPage => mfd.0.next_page(),
+            Action::Page(page) => mfd.0.right_page = page,
             Action::HudMode => view.hud_mode = view.hud_mode.next(),
             Action::View => {
                 view.mode = match view.mode {
@@ -183,6 +197,7 @@ pub fn apply_actions(
             Action::WideView => view.wide = !view.wide,
             Action::Pause => state.paused = !state.paused,
             Action::TimeWarp => state.cycle_time_scale(),
+            Action::TimeNormal => state.time_scale = 1,
             Action::Restart => {
                 state.restart();
                 *pilot = PilotInput::matching(&state.sim);
@@ -192,6 +207,21 @@ pub fn apply_actions(
                 state.save_replay();
                 exit.write(AppExit::Success);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_key_combination_is_bound_twice() {
+        for (i, (key, m, _)) in KEYS.iter().enumerate() {
+            assert!(
+                !KEYS[..i].iter().any(|(k, n, _)| k == key && n == m),
+                "{key:?} mit {m:?} doppelt belegt"
+            );
         }
     }
 }

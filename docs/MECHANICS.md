@@ -286,13 +286,13 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   (`stepFlightModel`: Bodenbehandlung, Bremse, Fahrwerkswiderstand, Rütteln).
 - **Unser Design:** `flight::ground_step`, Werte in `F29_SPEC` (Abschnitt Fahrwerk
   und Boden); bewusst einfach, ohne Federbeine.
-  - **Fahrwerk** (Taste G): 5 s Fahrzeit (hydraulisch, M-015), am Boden nicht
+  - **Fahrwerk** (Taste 6): 5 s Fahrzeit (hydraulisch, M-015), am Boden nicht
     einfahrbar, spürbarer Widerstand. Es rüttelt in der Luft immer leicht, über
     128,6 m/s (250 kt) stärker, mit „GEAR SPEED“ (M-006); HUD „GEAR“ blinkt beim
     Fahren und bei Überfahrt.
   - **Rollmodus:** Höhe auf den Boden geklemmt, keine Querlage, Nase 0…12°; Lenken
     über Quer- und Seitenruder mit einer Drehrate, die mit der Fahrt abnimmt – auf
-    der Stelle wenden geht. Rollreibung und Radbremse (Taste B wie die Luftbremse,
+    der Stelle wenden geht. Rollreibung und Radbremse (Taste 0 wie die Luftbremse,
     HUD „BRAKES“) nach Radlast. Wer schneller als 12 m/s (≈ 23 kt) die befestigte
     Fläche verlässt, verunglückt („OFF RUNWAY“).
   - **Start:** Rotieren erst ab 1,1 × Abrissfahrt (masse- und klappenabhängig), dann
@@ -377,7 +377,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   ein Viertel, kosten etwas Fahrt und halbieren die Turbulenz.
 - **Referenzstelle:** f19re `src/egflight.c` (Klappen-Bit der Flugzeugschalter in
   der Fahrt- und Abrissberechnung) und `src/egkeys.c` (Tastenzuordnung).
-- **Unser Design:** Taste F, 2 s Fahrzeit (hydraulisch), bei jeder Fahrt nutzbar
+- **Unser Design:** Taste 9, 2 s Fahrzeit (hydraulisch), bei jeder Fahrt nutzbar
   (Manöverklappen, kein selbsttätiges Einfahren), HUD „FLAPS“. Vier Größen in
   `F29_SPEC`: `flap_cl` – der höhere CLmax senkt die 1-g-Abrissfahrt von selbst auf
   ≈ 86 %, unter Last zählt die ohne Klappen (M-004); `flap_cd` – Geradeausflug
@@ -434,13 +434,14 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     (Höhenbild mit Gitter, grau nach der Wurzel der Höhe, damit auch Flachland
     Relief zeigt; Wasser dunkelblau, außerhalb schwarz) und *SAT* (Farbraster mit
     Hangschattierung); beide 4096² über das ganze Gebiet, im Hintergrund berechnet,
-    je Bild kursbezogen und pixelig ausgeschnitten. Zoom mit Y/X in elf Stufen,
+    je Bild kursbezogen und pixelig ausgeschnitten. Zoom mit Y/X (US Z/X) in elf Stufen,
     0,625–640 km von der Mitte bis zum Rand. Darauf Flugplätze, Route mit aktivem
     Wegpunkt, Ziele als Quadrat (Fahrzeuge), Quadrat mit Kreuz (Bauwerke, Bunker,
     Brücken), Dreieck (Flugabwehr; Frühwarnradar mit Querstrich), Kreuz (abgestellte
     Flugzeuge) oder Raute (Schiffe) nach Erfassung (M-013), Radarstellungen (M-020),
     Jäger, Waffen, Täuschkörper, Nordpfeil, Kurs und Bereich.
-  - **Seiten (rechts),** F4 blättert, eine Leiste unten zeigt die aktive: MSN
+  - **Seiten (rechts),** Tab blättert, F4 bis F7 und F10 wählen wie im
+    Original direkt (Ziel, Waffen, Systeme, Mission), eine Leiste unten zeigt die aktive: MSN
     (Ziele, Route mit Strecke und Verbrauch je Abschnitt und Rest, M-009,
     Richtung und Flugzeit zum aktiven Punkt, Heimweg, BINGO), TGT
     (gewähltes Ziel mit Bild, M-017), CAM (Fernsehsuchkopf), WPN (Schächte 2 × 2,
@@ -452,13 +453,12 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     dreifacher Schaft, T-Griff, Skala alle 10 %; eine Marke zeigt die tatsächliche,
     verzögert folgende Triebwerksstellung, eine rote sperrt bei Triebwerksschaden
     den verlorenen Bereich.
-  - **Ansichten** auf Shift + F1–F5: Cockpit, Verfolger, Retro-Look, HUD und
-    **Weitwinkelsicht** (C ist bei uns Düppel): Das Brett verschwindet, die
+  - **Ansichten:** F1 Cockpit, Shift+F1 Verfolger, Shift+F3 Retro-Look,
+    Shift+F4 HUD, C wie im Original die **Weitwinkelsicht**: Das Brett verschwindet, die
     3D-Ansicht füllt das Fenster im selben Maßstab (Sichtwinkel wächst nach unten,
     HUD-Symbole behalten ihre Größe); ohne MFDs keine Zielkamera. Ohne Brett auch
     beim Blick zur Seite oder nach hinten (M-035) und nach dem Ausstieg.
-- **Abweichungen:** zwei MFDs mit Seiten; die Karte auch als Satellitenbild;
-  Weitwinkelsicht auf Shift+F5.
+- **Abweichungen:** zwei MFDs mit Seiten; die Karte auch als Satellitenbild.
 - **Status:** umgesetzt.
 
 ### M-060 Klang
@@ -636,7 +636,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     übernehmbar (M-017); nur so geht es an eine Rakete.
   - **Sensoren,** rundum und für alle Zielarten gleich (das Auge ist nur die
     Darstellung ferner Jäger als Punkt): **Radar** ohne Sichtlinie (durch Berge),
-    50 km Tag und Nacht, Taste V, beim Start aus, macht das Flugzeug sichtbarer
+    50 km Tag und Nacht, Taste V (eigene), beim Start aus, macht das Flugzeug sichtbarer
     (M-020). **Optisch** (als Infrarot erzählt) mit freier Sichtlinie, 50 km bei
     Tag, 20 km nachts, verrät nichts; nur es liefert ein Zielbild, und optische
     Suchköpfe (Maverick, AIM-9, feindlich SA-13, AA-8) brauchen wie es freie
@@ -715,7 +715,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     `tank`, `-` leer); Tests und Demo fliegen sonst Mk 82, Snakeye, GBU-12,
     Maverick (knapp 2 t), Landeanflüge leer. Die Waffen zählen zur Masse.
   - **Auslösen:** Klappen mit eigener Taste (O, 1,2 s; offen sichtbarer, M-020),
-    Waffe mit Tab (M-017). Nur in der Luft, bei offenem Schacht (Zusatztank
+    Waffe mit der Leertaste (M-017). Nur in der Luft, bei offenem Schacht (Zusatztank
     ohne), intaktem Waffenschacht (M-015), bis 60° Querlage und mit höchstens acht
     eigenen Waffen in der Luft; sonst „BAY CLOSED“, „BAY FAULT“, „BAY EMPTY“,
     „BANK LIMIT“ bzw. „WEAPONS BUSY“.
@@ -881,7 +881,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
 - **Original:** Das HUD zeigt je nach Aufgabe nur die passende Symbolik und vom
   Zielsystem nur das gewählte Ziel; Waffenart und Station haben je eine Taste.
 - **Referenzstelle:** keine (eigener Entwurf).
-- **Unser Design:** `HudMode` (`crates/f29-hud/src/hud.rs`), Taste H blättert
+- **Unser Design:** `HudMode` (`crates/f29-hud/src/hud.rs`), F2 blättert
   NAV → AG → AA. Der Modus ist ein **Filter der Zielart** für Rahmen und
   Richtungstasten und selbst reine Anzeige: Die Taste sendet nur die Zielart mit
   (`PICK_AIR`, `PICK_RUNWAY`), die Simulation hält je Art eine Wahl – so bleiben
@@ -904,8 +904,8 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     der gewählte mit Typ, Entfernung (km), Annäherung (m/s), blau, sobald erfasst;
     mit Kanone die Vorhaltemarke. In AG und AA unten links die Waffe, rechts
     Radar, Blickrichtung, Entfernung; das Glas ist breit.
-  - **Waffenwahl** (Tab): GUN → BAY 1 → … → BAY 4 → GUN, Startwahl ist die
-    Kanone. Die Auslösetaste (Leertaste) feuert die gewählte Kanone, solange
+  - **Waffenwahl** (Leertaste): GUN → BAY 1 → … → BAY 4 → GUN, Startwahl ist die
+    Kanone. Die Auslösetaste (Enter) feuert die gewählte Kanone, solange
     gehalten, sonst löst sie die Schachtwaffe aus; die Rücktaste feuert stets die
     Kanone.
 - **Abweichungen:** Zielfilter mit eigener Wahl je Art und fester Erfassungskreis
@@ -1139,7 +1139,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     Meldung „SA-6 HIT“. Am Schubhebel sperrt eine rote Marke den verlorenen
     Bereich („MAX 84“ in Rot); der Hebel fällt darauf zurück und lässt sich
     nicht darüber schieben.
-  - **Täuschkörper:** **Düppel** (Taste C) gegen Radar-, **Fackeln** (Taste T)
+  - **Täuschkörper:** **Düppel** (Taste 2) gegen Radar-, **Fackeln** (Taste 1)
     gegen Infrarot- bzw. optische Lenkung, je 20; jeder Tastendruck wirft einen
     am Flugzeug aus (nicht am Boden), beliebig viele in der Luft; leer „CHAFF
     EMPTY“ bzw. „FLARES EMPTY“. Er steht und brennt 5 s. Liegt er im Suchkegel
@@ -1152,8 +1152,8 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     Fackeln keine eigene Maverick, die der Jäger unsere Luft-Luft-Raketen,
     M-022) und wirken nicht auf das Stealth-Level. Anzeige: HUD „CH 20 FL 20“,
     WPN-Seite, Karte (Kreuz bzw. Kreis), 3D-Wolke bzw. glühender Punkt.
-  - **Störer:** **ECM** (Taste M) ein/aus gegen Radar-, **Infrarotstörer**
-    (Taste U) 30 s gegen Infrarotlenkung, danach 60 s Abklingzeit; beide ohne
+  - **Störer:** **ECM** (Taste 4) ein/aus gegen Radar-, **Infrarotstörer**
+    (Taste 3) 30 s gegen Infrarotlenkung, danach 60 s Abklingzeit; beide ohne
     Vorrat. Eine feindliche Rakete der gestörten Lenkart lenkt nicht auf das
     Flugzeug, solange sie weiter als 2 km weg ist (nah brennt sie durch);
     Täuschkörper wirken weiter. ECM kostet Sichtbarkeit wie der offene
@@ -1324,7 +1324,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     Übergabe: der gewählte Jäger im 10°-Kreis und in Reichweite („erfasst“,
     Ecken), sonst der nächste im Suchkegel. Von vorn trifft ohne Täuschkörper
     jede, mit ihnen etwa jede zweite (`crates/f29-core/tests/air_to_air.rs`).
-  - **Auswahl und Anzeige:** Im AA-Modus wählen I/J/K/L Jäger (M-017), ohne
+  - **Auswahl und Anzeige:** Im AA-Modus wählen die Zieltasten Jäger (M-017), ohne
     Wahl der nächste entdeckte in Blickrichtung; die Wahl bleibt, solange ein
     eigenes System ihn entdeckt (M-013). Karte: roter Pfeil in Flugrichtung,
     Kreis, solange er verfolgt; nur gemeldete oder entdeckte Jäger. 3D
@@ -1579,7 +1579,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     einen Ereignisstrom für Protokoll, Meldungen, Klang und Effekte.
   - **Missionsende:** nach einem Flug auf einer Bahn zum Stehen gekommen; das
     Gebiet entscheidet (eigen MISSION COMPLETE, neutral INTERNATIONAL INCIDENT,
-    feindlich CAPTURED). **Schleudersitz** Strg+E: gerettet bis 450 kt und 60°
+    feindlich CAPTURED). **Schleudersitz** Shift+F10: gerettet bis 450 kt und 60°
     Quer- bzw. Längsneigung, sonst tödlich; dann ebenso das Gebiet.
   - **Ausstieg in Bildern:** ohne HUD und Brett, die Kamera am Piloten. Der Sitz
     stößt ihn mit 30 m/s hoch, dann fällt er taumelnd wie die Fallschirmbombe
@@ -1610,7 +1610,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     (Ausgang, Aufträge DONE / NOT DONE), MISSION EVENTS (Zeit, Text, Punkte; 14
     je Bildschirm), MISSION RATING (Ereignissumme, Faktoren, Gesamt), mit einem
     Piloten aus dem Dienstplan zuletzt die Ehrung (M-030). Die Auswahl
-    „CONTINUE“ (Leertaste bzw. Auslöser) blättert, danach geht es mit einer neuen
+    „CONTINUE“ (Leertaste, Enter bzw. Auslöser) blättert, danach geht es mit einer neuen
     Mission zum Dienstplan; R fliegt neu, Escape beendet. `f29-headless replay`
     gibt die Wertung mit aus.
 - **Abweichungen:** nur Angriff und Aufklärung (Flugzeuge als Missionsziele
@@ -1680,7 +1680,8 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
 - **Referenzstelle:** f19re `src/egkeys.c` (`recalcTimeScale`,
   `exitTimeAccel`, Tastenbehandlung), `src/egcombat.c` (Abbruch bei Bedrohung
   und Raketenstart), `src/egtacmap.c` (Anzeige).
-- **Unser Design:** Shift+T schaltet 1× → 2× → 4× → 1× (Joystick:
+- **Unser Design:** Shift+Y (US Shift+Z) schaltet 1× → 2× → 4× → 1×,
+  Shift+X schaltet ab (Joystick:
   `time_warp`), Anzeige „2X“/„4X“ (`f29-app`, `sim.rs`). Das Frontend rechnet
   je Echtzeit-Takt entsprechend mehr 120-Hz-Takte; die Simulation bleibt
   unverändert, das Replay enthält nur die Takte. Abbruch
@@ -1700,8 +1701,8 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   Rumpf. Außer vorn kein HUD.
 - **Referenzstelle:** f19re `src/egkeys.c` (Ansichtstasten), `src/egflight.c`
   (Kamerawinkel je Ansicht, HUD nur vorn).
-- **Unser Design:** Strg+I/J/K/L = vorn, links, hinten, rechts (angeordnet wie
-  die Zieltasten); Shift+F1 setzt auf vorn zurück, auch aus der
+- **Unser Design:** Shift mit den Zieltasten M , . - (US M , . /) = links,
+  rechts, hinten, vorn, wie im Original; F1 setzt auf vorn zurück, auch aus der
   Verfolgeransicht. Seitlich und hinten Vollbild ohne Brett und HUD, mit einer
   festen, gefüllten Silhouette: seitlich Cockpitrand und Kanzelbogen, hinten
   Sitz, Kopfstütze und Kanzelrahmen (`f29-app`, `view.rs`, `cockpit.rs`). Nur
@@ -1955,7 +1956,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     Schacht. Gewählt pumpt der Auslöser im Flug in jedem HUD-Modus ohne Klappen
     in die Haupttanks („FUEL TRANSFERRED“); was nicht passt, geht verloren, der
     Schacht ist danach leer. WPN-Seite FUEL, READY.
-  - **Bedienung:** Pfeile, W/S oder Blick vorn/hinten (I/K, Joystick) wählen,
+  - **Bedienung:** Pfeile, W/S oder Blick vorn/hinten (Zieltasten, Joystick) wählen,
     auf der Bewaffnung auch links/rechts; Leertaste, Enter bzw. Auslöser
     bestätigen. Maus: Die Wahl folgt dem Zeiger, sobald er sich bewegt
     (ruhend lässt er die Tasten gewähren), ein Linksklick bestätigt; auf dem
@@ -1993,3 +1994,41 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   statt beim nächsten Öffnen – Alt+Q wirkt trotzdem wie im Original, weil der
   Einsatz erst beim Übergang zum Dienstplan eingetragen wird.
 - **Status:** teilweise (es fehlt das Erkennungsrätsel).
+
+### M-037 Tastaturbelegung
+
+- **Original:** Das Original setzt die US-Tastatur voraus. Die Ziffernreihe
+  trägt von links Fackel, Düppel, Infrarotstörer, Störsender, Täuschziel,
+  Fahrwerk, Autopilot, Schachtklappen, Klappen und Bremse; die beiden Tasten
+  rechts daneben regeln den Schub, mit Shift springen sie auf aus bzw. voll.
+  Leertaste wählt die Waffe, Enter löst sie aus, die Rücktaste feuert die
+  Kanone. Die vier Tasten rechts unten (M , . /) richten die Zielsuche nach
+  links, rechts, hinten und vorn, mit Shift den Blick aus dem Cockpit. Z und X
+  zoomen die Karte, mit Shift schalten sie den Zeitraffer ein und aus. F1 ist
+  das Cockpit, F2 der HUD-Modus, F3 die Kartenanzeige, F4 bis F10 wählen die
+  Anzeigen (Ziel, Waffen, Schäden, Wegpunkte wählen und ändern, Landehilfe,
+  Auftrag); Shift mit F1 bis F6 sind Außenansichten, Shift+F10 der
+  Schleudersitz. C schaltet die Weitwinkelsicht, Alt mit einem Buchstaben
+  Pause, Beenden, Detailstufe, Lautstärke, Übungsmodus und Neukalibrierung.
+  Der Knüppel liegt auf dem Ziffernblock bzw. dem Joystick mit zwei Tasten
+  (Kanone, Waffe).
+- **Referenzstelle:** f19re `src/egkeys.c` (`keyDispatch`), `src/egflight.c`
+  (Schub, Bremse, Pause, Beenden).
+- **Unser Design:** `crates/f29-app/src/actions.rs` (Tabelle `KEYS`), Schub
+  und Knüppel in `input.rs`; Liste im README, Abschnitt „Steuerung“. Belegt
+  wird nach der **Lage** der Taste (physische Tastencodes), nicht nach der
+  Beschriftung: Alles liegt dort, wo es im Original liegt, gleich welche
+  Tastatur angeschlossen ist. Auf der deutschen Tastatur heißen die
+  Schubtasten ß und ´, „vorn“ liegt auf der Minus-Taste, der Kartenzoom auf Y
+  und X. Die Menüs bestätigen mit Leertaste oder Enter. Der Joystick bleibt
+  frei belegbar (`config/joystick.cfg`).
+- **Abweichungen:** Die Tasten 5 und 7 bleiben frei, bis es Täuschziel und
+  Autopilot gibt (M-018, M-021). F4 bis F7 und F10 wählen Seiten des rechten
+  MFDs (Ziel, Waffen, Systeme, Mission), F8 und F9 sind unbelegt, Tab blättert
+  durch alle Seiten. Nur eine Außenansicht (Shift+F1). Der Zeitraffer hat
+  zwei Stufen. Pause auch ohne Alt. Der Knüppel liegt auf den Pfeiltasten und
+  W/A/S/D statt auf dem Ziffernblock. Eigene Tasten: Seitenruder Q/E, Radar V,
+  nächster Wegpunkt N, Neustart R, Retro-Look Shift+F3, HUD Shift+F4,
+  Screenshot F12. Detailstufe, Lautstärke, Übungsmodus und Neukalibrierung
+  haben keine Tasten.
+- **Status:** umgesetzt.

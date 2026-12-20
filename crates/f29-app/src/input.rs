@@ -132,24 +132,16 @@ pub(crate) fn flight_input(keys: Res<ButtonInput<KeyCode>>, time: Res<Time>, mut
     pilot.roll = ramp(pilot.roll, roll_t, dt);
     pilot.yaw = ramp(pilot.yaw, yaw_t, dt);
 
+    // Schub wie im Original: die beiden Tasten rechts der Null (US „-“ und
+    // „=“, deutsch „ß“ und „´“) regeln, mit Shift springen sie auf aus bzw. voll.
     let thr = axis(&keys, &[KeyCode::Minus, KeyCode::NumpadSubtract], &[KeyCode::Equal, KeyCode::NumpadAdd]);
     pilot.throttle = (pilot.throttle + thr * THROTTLE_RATE * dt).clamp(0.0, 1.0);
-    let presets = [
-        (KeyCode::Backquote, 0.0),
-        (KeyCode::Digit1, 0.1),
-        (KeyCode::Digit2, 0.2),
-        (KeyCode::Digit3, 0.3),
-        (KeyCode::Digit4, 0.4),
-        (KeyCode::Digit5, 0.5),
-        (KeyCode::Digit6, 0.6),
-        (KeyCode::Digit7, 0.7),
-        (KeyCode::Digit8, 0.8),
-        (KeyCode::Digit9, 0.9),
-        (KeyCode::Digit0, 1.0),
-    ];
-    for (key, value) in presets {
-        if keys.just_pressed(key) {
-            pilot.throttle = value;
+    if keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]) {
+        if keys.just_pressed(KeyCode::Minus) {
+            pilot.throttle = 0.0;
+        }
+        if keys.just_pressed(KeyCode::Equal) {
+            pilot.throttle = 1.0;
         }
     }
 }

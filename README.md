@@ -94,42 +94,58 @@ sudo apt install libudev-dev libwayland-dev libxkbcommon-dev libasound2-dev pkg-
 
 ## Steuerung
 
+Die Tastatur folgt der Belegung des Originals, und zwar nach der **Lage** der
+Tasten: Jede Taste liegt dort, wo sie auf der US-Tastatur des Originals liegt,
+gleich welche Tastatur angeschlossen ist. Die Tabelle nennt die Beschriftung
+der deutschen Tastatur; wo die US-Tastatur anders beschriftet ist, steht sie in
+Klammern.
+
 | Taste | Joystick (Extreme 3D Pro) | Funktion |
 |---|---|---|
 | ↑ / W, ↓ / S | Knüppel vor/zurück | drücken / ziehen |
 | ← / A, → / D | Knüppel links/rechts | rollen; am Boden lenken (auch im Stand) |
 | Q / E | Drehgriff | Seitenruder |
-| `+` / `-` | Schubregler | Schub stufenlos (der Regler gilt, sobald er bewegt wird) |
-| 1 … 9, 0, `^`/`` ` `` | | Schub 10 … 90 %, 100 %, Leerlauf |
-| B | 9 | Luftbremse ein/aus; am Boden Radbremse |
-| F | 8 | Klappen ein/aus – bei jeder Fahrt: langsam gut steuerbar, schnell weniger Fahrtverlust in Kurven |
-| G | 7 | Fahrwerk aus/ein (am Boden gesperrt) |
-| N | 6 | nächster Navigationspunkt |
-| V | 5 | Radar ein/aus (schaltet ohne Sichtlinie auf; eingeschaltet etwas sichtbarer für feindliche Radare, wie ein offener Schacht) |
-| O | 4 | Schachtklappen auf/zu |
-| C | (frei belegbar: `chaff`) | Düppel abwerfen (gegen radargelenkte Raketen SA-6, SA-5) |
-| T | (frei belegbar: `flare`) | Fackel abwerfen (gegen die infrarotgelenkte SA-13) |
-| M | (frei belegbar: `ecm`) | Störsender (ECM) ein/aus: Radarraketen verlieren außerhalb von 2 km die Lenkung; sichtbarer wie ein offener Schacht |
-| U | (frei belegbar: `ir_jammer`) | Infrarotstörer für 30 s, danach 60 s Abklingzeit: Infrarotraketen verlieren außerhalb von 2 km die Lenkung |
-| Tab | 3 | nächste Waffe: GUN → BAY 1 → … → BAY 4 → GUN (Start: GUN) |
-| Leertaste | 2 | gewählte Waffe auslösen (Schachtwaffen nur bei offenem Schacht; die Kanone feuert, solange die Taste gehalten wird) |
+| ß / ´ (US `-` / `=`), Ziffernblock − / + | Schubregler | Schub weniger / mehr, stufenlos (der Regler gilt, sobald er bewegt wird) |
+| Shift+ß / Shift+´ (US `_` / `+`) | | Schub aus / voll |
+| 1 | (frei belegbar: `flare`) | Fackel abwerfen (gegen die infrarotgelenkte SA-13) |
+| 2 | (frei belegbar: `chaff`) | Düppel abwerfen (gegen radargelenkte Raketen SA-6, SA-5) |
+| 3 | (frei belegbar: `ir_jammer`) | Infrarotstörer für 30 s, danach 60 s Abklingzeit: Infrarotraketen verlieren außerhalb von 2 km die Lenkung |
+| 4 | (frei belegbar: `ecm`) | Störsender (ECM) ein/aus: Radarraketen verlieren außerhalb von 2 km die Lenkung; sichtbarer wie ein offener Schacht |
+| 6 | 7 | Fahrwerk aus/ein (am Boden gesperrt) |
+| 8 | 4 | Schachtklappen auf/zu |
+| 9 | 8 | Klappen ein/aus – bei jeder Fahrt: langsam gut steuerbar, schnell weniger Fahrtverlust in Kurven |
+| 0 | 9 | Luftbremse ein/aus; am Boden Radbremse |
+| Leertaste | 3 | nächste Waffe: GUN → BAY 1 → … → BAY 4 → GUN (Start: GUN) |
+| Enter | 2 | gewählte Waffe auslösen (Schachtwaffen nur bei offenem Schacht; die Kanone feuert, solange die Taste gehalten wird) |
 | Rücktaste (gehalten) | 1 (Abzug) | Bordkanone feuern, gleich welche Waffe gewählt ist (nicht am Boden) |
-| H | 12 | HUD-Modus: NAV → AG (Luft-Boden) → AA (Luft-Luft) |
-| I / L / K / J | Coolie-Hat | Blickrichtung der Zielerfassung: voraus / rechts / hinten / links – wählt im HUD-Modus AA Jäger, AG Bodenziele, NAV Landebahnen (automatisch das nächste entdeckte Ziel; dieselbe Richtung noch einmal = nächstweiteres; die Richtung folgt dem gewählten Ziel) |
-| Shift+F1 / Shift+F2 | | Cockpit / Verfolger |
+| M / `,` / `.` / `-` (US `/`) | Coolie-Hat | Blickrichtung der Zielerfassung: links / rechts / hinten / voraus – wählt im HUD-Modus AA Jäger, AG Bodenziele, NAV Landebahnen (automatisch das nächste entdeckte Ziel; dieselbe Richtung noch einmal = nächstweiteres; die Richtung folgt dem gewählten Ziel) |
+| Shift+M / `,` / `.` / `-` | | Blick aus dem Cockpit: links / rechts / hinten / vorn (nur vorn mit HUD) |
+| F1 / Shift+F1 | | Cockpit / Verfolger |
+| C | | Weitwinkelsicht: ohne Instrumentenbrett, Ansicht übers ganze Fenster (Luftkampf) |
+| F2 | 12 | HUD-Modus: NAV → AG (Luft-Boden) → AA (Luft-Luft) |
+| F3 | | Karte (linkes MFD): Gitter ↔ Satellitenbild |
+| Y / X (US `Z` / `X`) | 10 (reihum) | Karte näher / weiter (0,6 bis 640 km, je Stufe doppelt; außerhalb des Gebiets schwarz) |
+| F4 / F5 / F6 | | Rechtes MFD: Ziel / Waffen / Systeme |
+| F7, F10 | | Rechtes MFD: Mission (Route und Auftrag) |
+| Tab | 11 | Rechtes MFD: nächste Seite (Mission → Ziel → Waffenkamera → Waffen → Triebwerk → Horizont → Systeme) |
+| Shift+Y / Shift+X (US `Z` / `X`) | | Zeitraffer weiter (1× → 2× → 4× → 1×) / aus; endet bei Fahrwerk, Raketenstart, steigender Alarmstufe, Treffer |
+| Shift+F10 | | Schleudersitz (bis 450 kt und 60° Quer-/Längsneigung; das Gebiet entscheidet: gerettet, Zwischenfall, gefangen) |
+| Alt+P, P | | Pause |
+| Esc, Alt+Q | | Beenden (Flug wird als Replay gesichert; vor dem Dienstplan beendet, zählt der Einsatz nicht) |
+
+Ohne Gegenstück im Original:
+
+| Taste | Joystick | Funktion |
+|---|---|---|
+| V | 5 | Radar ein/aus (schaltet ohne Sichtlinie auf; eingeschaltet etwas sichtbarer für feindliche Radare, wie ein offener Schacht) |
+| N | 6 | nächster Navigationspunkt |
 | Shift+F3 | | Retro-Look: voll → nur Palette → aus |
 | Shift+F4 | | HUD ein/aus |
-| Shift+F5 | | Weitwinkelsicht: ohne Instrumentenbrett, Ansicht übers ganze Fenster (Luftkampf) |
-| F3 | | Karte (linkes MFD): Gitter ↔ Satellitenbild |
-| F4 | 11 | Rechtes MFD: nächste Seite (Mission → Ziel → Waffenkamera → Waffen → Triebwerk → Horizont → Systeme) |
-| Y / X | 10 (reihum) | Karte näher / weiter (0,6 bis 640 km, je Stufe doppelt; außerhalb des Gebiets schwarz) |
-| P | | Pause |
-| Strg+I / J / K / L | | Blick aus dem Cockpit: vorn / links / hinten / rechts (nur vorn mit HUD) |
-| Strg+E | | Schleudersitz (bis 450 kt und 60° Quer-/Längsneigung; das Gebiet entscheidet: gerettet, Zwischenfall, gefangen) |
-| Shift+T | | Zeitraffer 1× → 2× → 4× → 1×; endet bei Fahrwerk, Raketenstart, steigender Alarmstufe, Treffer |
 | F12 | | Screenshot nach `screenshots/` |
 | R | | Neustart (Flug wird als Replay gesichert) |
-| Esc, Alt+Q | | Beenden (Flug wird als Replay gesichert; vor dem Dienstplan beendet, zählt der Einsatz nicht) |
+
+Die Tasten 5 und 7 bleiben frei für Täuschziel und Autopilot des Originals. In
+den Menüs wählen die Pfeile, Leertaste oder Enter bestätigt.
 
 ### Joystick
 
@@ -264,7 +280,7 @@ Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - [x] Sensoren 50 km (nachts optisch 20 km), Nachtflug, AWACS-Datalink für
       Ziele außerhalb der eigenen Erfassung, Feuersignal „IN RANGE“/„SHOOT“,
       HUD-Warnfarbe blau (v0.2.7)
-- [x] HUD überarbeitet: breiteres Glas, drei Modi NAV/AG/AA (Taste H), Kanone als
+- [x] HUD überarbeitet: breiteres Glas, drei Modi NAV/AG/AA (heute F2), Kanone als
       erste Waffe in der Wahl GUN, BAY 1–4 (v0.2.8)
 - [x] Joystick statt Gamepad: Logitech Extreme 3D Pro unter Linux, Belegung als
       Textdatei, `--joystick-debug` (v0.2.8)
@@ -293,7 +309,7 @@ Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - [x] Drei SAM-Typen mit Startprofil: SA-8 (Kurzstrecken-Flugabwehr bei den
       Zielen, direkt), SA-6 (Boost und Bogen), SA-5 (fast senkrechter Start,
       ausgeprägter Bogen); Vorhalt für alle Lenkwaffen (v0.2.9)
-- [x] Täuschkörper: Düppel (C) gegen Radar-, Fackeln (T) gegen Infrarotlenkung,
+- [x] Täuschkörper: Düppel (heute 2) gegen Radar-, Fackeln (heute 1) gegen Infrarotlenkung,
       je 20; Kurzstrecken-SAM als SA-13 mit Infrarotsuchkopf (gemeinsamer
       optischer Suchkopf mit der Maverick); Ziele der Lenkwaffen als
       Bodenziel/Flugzeug/Täuschkörper (v0.2.9)
@@ -398,6 +414,8 @@ Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - [x] Dienstplan mit Pilotenakten (zehn Plätze, Punkte und Einsätze, Datei
       im Datenordner des Benutzers)
 - [ ] Flugzeugerkennung
+- [x] Tastaturbelegung des Originals nach Tastenlage (M-037): Ziffernreihe für
+      Täuschkörper und Flugzeug, Leertaste/Enter für Waffen, F-Tasten für Anzeigen
 - [ ] Einstellungen, frei belegbare Tasten, Joystick/HOTAS
 - [ ] Handbuch (`docs/handbuch/`): je ein Kapitel für das Flugmodell und jede
       weitere Mechanik, jeweils mit den Stellschrauben im Code – Grundlage für

@@ -45,7 +45,7 @@ zusammen aus:
 | Querlage: gleichmäßig bis 90° (Rückenflug zählt wie waagerecht) | bis 30 % |
 | Schachtklappen offen | 15 % |
 | Eigenes Radar an (Taste V) | 15 % |
-| Störsender an (Taste M) | 15 % |
+| Störsender an (Taste 4) | 15 % |
 
 Das **Stealth-Level** ist 1 − Sichtbarkeit, höchstens 90 %. Nicklage,
 Fahrwerk und Klappen zählen nicht.
