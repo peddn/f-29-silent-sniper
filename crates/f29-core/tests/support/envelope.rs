@@ -94,6 +94,7 @@ pub fn report() -> Vec<Metric> {
         units::m_to_ft(hold.stall_agl),
         "ft",
     ));
+    out.push(m("takeoff_hold_max_agl", "… größte Höhe", units::m_to_ft(hold.max_agl), "ft"));
     let hold_flaps = takeoff(true, flags::FLAPS);
     out.push(m(
         "takeoff_hold_flaps_max_agl",
@@ -166,7 +167,7 @@ enum StallEntry {
 
 /// Höhenverlust (m) von Abrissbeginn bis zum Wieder-Steigen. Pilot: bei
 /// merklichem Abriss loslassen, nach dem Abriss mit halbem Zug abfangen,
-/// Vollgas.
+/// Vollgas. Der Abriss endet von selbst, sobald die Fahrt wieder reicht.
 fn stall_height_loss(entry: StallEntry, with_flaps: bool) -> f64 {
     let spec = &F29_SPEC;
     let flaps = if with_flaps { 1.0 } else { 0.0 };
