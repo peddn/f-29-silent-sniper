@@ -77,6 +77,16 @@ fn main() {
     } else {
         found.into_iter().map(std::sync::Arc::new).collect()
     };
+    // Befunde der Gebietsprüfung melden – ein halbfertiges Gebiet ohne
+    // missionsfähige Ziele ergäbe sonst kommentarlos ein leeres Briefing.
+    for t in &theaters {
+        let report = f29_core::theater_check::check(t);
+        let n = report.warnings().count();
+        if n > 0 {
+            eprintln!("Gebiet {}: {n} Warnungen (Einzelheiten: f29-headless theater-check)", t.name);
+            report.warnings().filter(|f| f.item.is_none()).for_each(|f| eprintln!("  {}", f.text));
+        }
+    }
     let region = arg(&args, "--region");
     match region
         .as_ref()

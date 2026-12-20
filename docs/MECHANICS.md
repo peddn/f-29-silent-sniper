@@ -1429,7 +1429,11 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   - **Gebiete wählen:** Das Spiel liest beim Start alle Dateien aus
     `data/theaters/` (`--theaters ORDNER`), nach Name sortiert, und bietet sie
     im REGION-Menü an (höchstens vier); `--region NAME` startet direkt in
-    einem. Ohne lesbare Datei bleibt das eingebaute Testgebiet. Die
+    einem. Ohne lesbare Datei bleibt das eingebaute Testgebiet; sobald eine
+    Datei da ist, zählt nur der Ordner (das Testgebiet dann mit `--theaters
+    data/test`). Beim Start meldet das Spiel die Warnungen der Gebietsprüfung
+    auf der Konsole, und ein Gebiet ohne missionsfähige Ziele nennt das im
+    Briefing („NO MISSION TARGETS“) statt einer leeren Seite. Die
     Pilotenakte merkt sich das Gebiet. `f29-headless theater-png` zeigt eine
     Vorschau einer Datei.
   - **Testgebiet** „TEST RANGE“ (`data/test/test_range.ron`, eingebaut):
