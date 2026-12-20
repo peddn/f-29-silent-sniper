@@ -35,13 +35,14 @@ fn slow_flight_sinks_and_flaps_relieve_it() {
     assert!(v("sink_fast") > -50.0, "schnell sackt es durch: {:.0} ft", v("sink_fast"));
 }
 
-/// Ein Abriss kostet viel Höhe, mit Klappen weniger, aber deutlich (M-004, v0.1.16).
+/// Ein Abriss endet von selbst und kostet wenig Höhe, mit Klappen noch
+/// weniger; aus dem Steigflug mehr, weil die Fahrt fehlt (M-004).
 #[test]
-fn stalls_cost_a_lot_of_height() {
-    within("stall_level_clean", 2_500.0, 8_000.0);
-    let flaps = v("stall_level_flaps") / v("stall_level_clean");
-    assert!((0.3..0.85).contains(&flaps), "mit Klappen {flaps:.2} des Verlusts ohne");
-    within("stall_zoom_clean", 3_000.0, 8_000.0);
+fn stalls_end_by_themselves_and_cost_little_height() {
+    within("stall_level_clean", 50.0, 600.0);
+    assert!(v("stall_level_flaps") < v("stall_level_clean"), "Klappen helfen im Abriss nicht");
+    within("stall_zoom_clean", 200.0, 1_500.0);
+    assert!(v("stall_zoom_clean") > v("stall_level_clean"), "Steigflugabriss kostet nicht mehr");
     assert!(v("stall_zoom_flaps") < v("stall_zoom_clean"), "Klappen helfen im Steigflugabriss nicht");
     // Kurzer, beschleunigter Abriss bei hoher Fahrt: schnell vorbei.
     within("stall_turn_clean", 0.0, 1_000.0);
@@ -51,7 +52,7 @@ fn stalls_cost_a_lot_of_height() {
 #[test]
 fn hard_turns_stall_sooner_than_level_pulls() {
     within("stall_time_turn", 0.0, 2.5);
-    assert!(v("stall_time_level") > v("stall_time_turn") + 2.0, "Hochziehen reißt zu früh ab");
+    assert!(v("stall_time_level") > v("stall_time_turn") + 1.0, "Hochziehen reißt zu früh ab");
     // Klappen machen nicht immun: Auch mit ihnen reißt eine langsame harte
     // Kurve ab (v0.1.18).
     within("stall_time_turn_flaps", 0.0, 4.0);
@@ -69,11 +70,13 @@ fn hard_turns_bleed_energy_less_with_flaps() {
 fn full_pull_takeoff() {
     assert_eq!(v("takeoff_release_stall"), 0.0, "Abriss trotz Loslassen bei 15°");
     assert!(v("takeoff_release_agl") > 800.0, "nach dem Loslassen kaum gestiegen");
+    // Gehalten reißt es ab, aber erst über der Bahn und ohne sofort zu fallen.
     assert!(
-        v("takeoff_hold_stall_agl") > 200.0,
+        v("takeoff_hold_stall_agl") > 50.0,
         "Abriss schon {:.0} ft über Grund",
         v("takeoff_hold_stall_agl")
     );
+    assert!(v("takeoff_hold_max_agl") > 400.0, "voll gezogen kaum gestiegen");
     assert!(v("takeoff_hold_flaps_max_agl") > 490.0, "mit Klappen kein kräftiger Steigflug");
 }
 

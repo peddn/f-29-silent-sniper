@@ -127,12 +127,12 @@ fn hard_pull_stalls_sinks_and_recovers_when_released() {
     let stalled_at = stalled_at.expect("kein Strömungsabriss trotz vollem Ziehen");
     assert!(stalled_at < ticks(3.0), "Abriss erst nach {stalled_at} Ticks");
 
-    // Im Abriss bricht der Auftrieb ein: kein Lastvielfaches nahe der Grenze möglich.
+    // Über dem Abrisswinkel trägt der Flügel kein Lastvielfaches nahe der Grenze.
     assert!(sim.flight_data().load_factor < 3.5);
 
-    // Loslassen: Nase fällt, Strömung liegt wieder an.
+    // Loslassen: Der Abriss endet von selbst und schnell.
     let mut recovered = false;
-    for _ in 0..ticks(10.0) {
+    for _ in 0..ticks(3.0) {
         sim.step(ControlFrame::from_analog(0.0, 0.0, 0.0, 0.7, 0));
         if !sim.aircraft().is_stalled() {
             recovered = true;
@@ -143,7 +143,7 @@ fn hard_pull_stalls_sinks_and_recovers_when_released() {
 }
 
 #[test]
-fn slow_stall_drops_nose_steeply_then_recovers_with_speed() {
+fn slow_stall_sinks_nose_against_full_pull_and_ends_when_released() {
     // 160 kt: in 60° Querlage hart ziehen bis zum Abriss, dann loslassen.
     let mut sim = high_sim(2_500.0, 82.0, 0.7);
     let h0 = sim.flight_data().altitude_m;
@@ -154,16 +154,17 @@ fn slow_stall_drops_nose_steeply_then_recovers_with_speed() {
         t += 1;
         assert!(t < ticks(5.0), "kein Abriss");
     }
-    // Die Nase kippt steil nach unten – Ziehen hilft dabei kaum.
+    // Die Nase sinkt auch gegen vollen Zug, kippt aber nicht senkrecht ab.
     let mut min_pitch: f64 = 0.0;
     for _ in 0..ticks(4.0) {
         sim.step(ControlFrame::from_analog(1.0, 0.0, 0.0, 0.7, 0));
         min_pitch = min_pitch.min(sim.flight_data().pitch);
     }
-    assert!(min_pitch < -1.0, "Nase nur auf {:.0}° gefallen", min_pitch.to_degrees());
-    // Loslassen: im Sturz Fahrt aufnehmen, Abriss endet.
+    assert!(min_pitch < -0.3, "Nase nur auf {:.0}° gesunken", min_pitch.to_degrees());
+    assert!(min_pitch > -1.2, "Nase kippt auf {:.0}° ab", min_pitch.to_degrees());
+    // Loslassen: Der Abriss endet ohne Einrastung nach kurzer Zeit.
     let mut ended = false;
-    for _ in 0..ticks(15.0) {
+    for _ in 0..ticks(4.0) {
         sim.step(ControlFrame::from_analog(0.0, 0.0, 0.0, 0.7, 0));
         if !sim.aircraft().is_stalled() {
             ended = true;
@@ -171,16 +172,15 @@ fn slow_stall_drops_nose_steeply_then_recovers_with_speed() {
         }
     }
     assert!(ended, "Abriss endet nicht");
-    let fd = sim.flight_data();
-    assert!(fd.tas_mps > 90.0, "Abriss endet ohne ausreichende Fahrt: {:.0} m/s", fd.tas_mps);
-    assert!(h0 - fd.altitude_m > 150.0, "kaum Höhenverlust: {:.0} m", h0 - fd.altitude_m);
+    let lost = h0 - sim.flight_data().altitude_m;
+    assert!(lost < 600.0, "Abriss kostet {lost:.0} m Höhe");
 }
 
 #[test]
 fn stall_strength_grows_with_speed_deficit() {
-    // Gleich hartes Ziehen in 60° Querlage: bei hoher Fahrt nur ein leichtes
-    // Schütteln an der Grenze, bei niedriger Fahrt ein voller Abriss mit
-    // abkippender Nase.
+    // Gleich hartes Ziehen in 60° Querlage: bei hoher Fahrt bleibt es an der
+    // Grenze und die Nase oben, bei niedriger Fahrt reißt es voll ab und die
+    // Nase sinkt.
     let pull = |speed: f64| {
         let mut sim = high_sim(1_500.0, speed, 1.0);
         let (mut max_stall, mut min_pitch) = (0.0_f64, 0.0_f64);
@@ -194,9 +194,9 @@ fn stall_strength_grows_with_speed_deficit() {
     };
     let (fast_stall, fast_pitch) = pull(160.0);
     let (slow_stall, slow_pitch) = pull(90.0);
-    assert!(fast_stall < 0.5, "schnell: Abrissstärke {fast_stall:.2}");
+    assert!(fast_stall < 0.8, "schnell: Abrissstärke {fast_stall:.2}");
     assert!(fast_pitch > -0.35, "schnell: Nase fällt auf {:.0}°", fast_pitch.to_degrees());
-    assert!(slow_stall > 0.55, "langsam: Abrissstärke {slow_stall:.2}");
+    assert!(slow_stall > fast_stall + 0.1, "langsam {slow_stall:.2} gegen schnell {fast_stall:.2}");
     assert!(slow_pitch < -0.3, "langsam: Nase nur auf {:.0}°", slow_pitch.to_degrees());
 }
 

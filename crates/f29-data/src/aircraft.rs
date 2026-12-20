@@ -57,7 +57,7 @@ pub struct AircraftSpec {
     /// (Manöverklappen: in harten Kurven weniger Fahrtverlust).
     pub flap_induced_factor: f64,
     /// Wie stark voll ausgefahrene Klappen Abriss und Durchsacken mildern
-    /// (0..1): Einrastung, Abkippen und Durchsackwinkel werden mit
+    /// (0..1): Nickabfall und Durchsackwinkel werden mit
     /// 1 − Wert multipliziert. Der einzige Klappenregler für den Langsamflug.
     pub flap_stall_relief: f64,
     /// Aus-/Einfahrgeschwindigkeit der Klappen (Anteil pro s).
@@ -115,8 +115,8 @@ pub struct AircraftSpec {
     /// Anstellwinkel, ab dem die Abrisswarnung kommt (muss unter `alpha_stall_rad` liegen).
     /// Es gibt bewusst **keinen** Anstellwinkelbegrenzer: Wer zu hart zieht, reißt ab.
     pub alpha_warning_rad: f64,
-    // --- Strömungsabriss (Stärke 0..1; Auslöser: Fahrt unter der Abrissfahrt
-    // bei angeforderter g-Last oder Anstellwinkel über `alpha_stall_rad`) ---
+    // --- Strömungsabriss (Stärke 0..1 aus dem Fahrtdefizit unter der
+    // Abrissfahrt bei angeforderter g-Last) ---
     /// Relatives Fahrtdefizit unter der Abrissfahrt, bei dem der Abriss
     /// seine volle Stärke erreicht (z. B. 0,3 = 30 % zu langsam).
     pub stall_deficit_full: f64,
@@ -128,19 +128,9 @@ pub struct AircraftSpec {
     pub stall_stick_level_factor: f64,
     /// Zeitkonstante, mit der die Abrissstärke dem Fahrtdefizit folgt (s).
     pub stall_time_constant_s: f64,
-    /// Erholung: Erst ab diesem Vielfachen der 1-g-Abrissfahrt klingt ein
-    /// Abriss ab; darunter bleibt er eingerastet (Höhenverlust wie im Original).
-    pub stall_recovery_factor: f64,
-    /// Mindeststärke eines eingerasteten Abrisses (0..1, mit Klappen um
-    /// `flap_stall_relief` milder).
-    pub stall_latch_strength: f64,
-    /// Zeitkonstante, mit der der Abriss danach abklingt (s).
-    pub stall_recovery_time_s: f64,
-    /// Abkippen bei vollem Abriss: Drehrate (rad/s), mit der die Nase aus
-    /// jeder Fluglage Richtung senkrecht nach unten fällt.
+    /// Nickabfall bei vollem Abriss: Drehrate (rad/s), mit der die Nase
+    /// Richtung senkrecht nach unten sinkt.
     pub stall_pitch_break: f64,
-    /// Anteil des Auftriebs, der bei vollem Abriss bleibt (0..1).
-    pub stall_lift_factor: f64,
     /// Verstärkung der Schiebewinkel-Kompensation (Gierdämpfer).
     pub yaw_damper_gain: f64,
 }
@@ -207,11 +197,7 @@ pub const F29_SPEC: AircraftSpec = AircraftSpec {
     stall_stick_g: 2.8,
     stall_stick_level_factor: 0.4,
     stall_time_constant_s: 0.3,
-    stall_recovery_factor: 1.2,
-    stall_latch_strength: 0.5,
-    stall_recovery_time_s: 1.5,
-    stall_pitch_break: 1.9,
-    stall_lift_factor: 0.18,
+    stall_pitch_break: 0.35,
     yaw_damper_gain: 2.5,
 };
 

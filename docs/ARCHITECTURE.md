@@ -100,7 +100,7 @@ Terrain-Streaming in Threads), solange es den Simulationszustand nur liest.
 | Ebene | Was | Wo |
 |---|---|---|
 | Unit | detmath vs. `std` (≤ 1e-14), Quaternionen, ISA-Tabellenwerte, PCG32-Referenzfolge, Rauschen | `src/**` |
-| Flugtests | Autopilot hält Höhe/Kurs/Fahrt, Rollrate, g-Begrenzer, stetiger Strömungsabriss (Abkippen, Erholung mit Fahrt, keine Sprünge), Abrisswarnung, Energieverlust in harter Kurve, Abriss im Steilflug, Schubwirkung, Turbulenz nur in Bodennähe, Landeklappen, begrenzte Steigleistung, Höchstgeschwindigkeit, Luftbremse, Absturz, PULL-UP-Warnung | `f29-core/tests/flight.rs` |
+| Flugtests | Autopilot hält Höhe/Kurs/Fahrt, Rollrate, g-Begrenzer, stetiger Strömungsabriss (Nickabfall, endet von selbst, keine Sprünge), Abrisswarnung, Energieverlust in harter Kurve, Abriss im Steilflug, Schubwirkung, Turbulenz nur in Bodennähe, Landeklappen, begrenzte Steigleistung, Höchstgeschwindigkeit, Luftbremse, Absturz, PULL-UP-Warnung | `f29-core/tests/flight.rs` |
 | Landungen | Bahnstart, Start und Steigflug, Autopilot-Landung (gut), Landung mit Wenden am Ende und erneutem Start, Route zu beiden Zielen und zurück, Bauchlandung, harte Landung, Landung neben der Bahn, Route über die Piste, Treibstoffverbrauch und Gewichtseinfluss, Flameout, BINGO, Fahrwerks-Überfahrt | `f29-core/tests/landing.rs` |
 | Determinismus | identische Eingaben ⇒ identischer Hash; eine Quantisierungsstufe Unterschied ⇒ anderer Hash; Replay-Textformat verlustfrei | `f29-core/tests/determinism.rs` |
 | Golden Replay | 90-s-Flug sowie Anflug, Landung, Ausrollen und erneuter Start mit festem Hash, läuft in CI auf Linux, Windows und macOS | `f29-core/tests/golden/*.replay` |

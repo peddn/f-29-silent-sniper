@@ -157,26 +157,29 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     (n = 1 + V·q/g), mit waagerechten Flächen 40 % davon (Gewichtung über sin² der
     Querlage). So reißen harte Kurven schnell ab, Hochziehen und Steigflug erst bei
     verbrauchter Fahrt, behutsames Abfangen bei Landefahrt gar nicht.
-  - **Stärke:** Ziel ist das größere aus Fahrtdefizit (voll bei 18 % unter der
-    Abrissfahrt) und Anstellwinkel über 0,32 rad (voll 0,2 rad darüber, gegen
-    absurde Anstellwinkel knapp über der Abrissfahrt); sie folgt mit 0,3 s und
-    klingt mit 1,5 s ab. Ein merklicher Abriss (ab 0,1) rastet bei mindestens 0,5
-    ein, bis die Fahrt 1,2 × 1-g-Abrissfahrt erreicht: Er kostet viel Höhe, auch
-    wenn man sofort loslässt, pendelt nicht, und kurze Abrisse in schnellen Kurven
-    bleiben kurz.
-  - **Wirkung** proportional zur Stärke: Auftrieb bis auf 18 %, Zusatzwiderstand,
-    Ruder bis auf 10 %; die Nase kippt aus jeder Lage Richtung senkrecht nach unten
-    (bis 1,9 rad/s, Rollen bleibt frei), die Bahn folgt der Nase. Im Sturz kommt die
-    Fahrt zurück; mäßiger Zug fängt ab, wer zu früh voll zieht, bleibt im Abriss.
+  - **Stärke:** das größere aus Fahrtdefizit (voll bei 18 % unter der
+    Abrissfahrt) und Anstellwinkel über 0,32 rad (voll 0,2 rad darüber); sie
+    folgt in beide Richtungen mit 0,3 s. Keine Einrastung: Reicht die Fahrt
+    wieder und liegt der Anstellwinkel unter der Grenze, ist der Abriss vorbei;
+    Loslassen hilft sofort, weil die angeforderte Last entfällt. Der
+    Anstellwinkel bleibt als Auslöser, weil das Flugzeug in der Kräftephysik
+    sonst mit erhobener Nase flach durchfiele, ohne dass sie sinkt.
+  - **Wirkung** ist allein der Nickabfall wie im Original: Die Nase sinkt aus
+    jeder Lage Richtung senkrecht nach unten (Rollen bleibt frei), proportional
+    zur Stärke mit 0,35 rad/s plus dem Dreifachen der Nickrate, die die Ruder
+    gerade aufbringen (`STALL_PULL_MARGIN`). So sinkt sie bei wenig Fahrt sacht
+    und immer schneller, als der Knüppel sie heben kann: Schnell und hart
+    gezogen bleibt es an der Grenze statt eines vollen Abrisses, wer voll
+    gezogen hält, sackt durch. Die Ruder behalten ihre Wirkung; den
+    Auftriebsverlust liefert die Auftriebskurve jenseits des Abrisswinkels.
   - **Durchsacken** (`flight::sink_angle`): Unter 1,5 × 1-g-Abrissfahrt liegt die
     Bahn bei gehaltener Nase tiefer, quadratisch wachsend bis 0,25 rad bei
     Abrissfahrt, ohne dass der Flügel mehr Anstellwinkel spürt; ein Zusatzwiderstand
     Gewicht × sin(Winkel) verhindert, dass das Sinken in Fahrt umgesetzt wird. Am
-    Boden keins, bis 15 m Radhöhe eingeblendet (Abheben und Abfangen unverändert),
-    im Abriss tritt es zurück. Grund: Mit großer Schubreserve hielt das Flugzeug
+    Boden keins, bis 15 m Radhöhe eingeblendet (Abheben und Abfangen unverändert). Grund: Mit großer Schubreserve hielt das Flugzeug
     langsam zu gut die Höhe; eine Rückseite der Leistungskurve über den induzierten
     Widerstand wäre bei gehaltener Nicklage instabil.
-  - **Klappen** mildern Einrastung, Abkippen, Bahndrehung und Durchsacken um 30 %
+  - **Klappen** mildern Nickabfall und Durchsacken um 30 %
     (M-007). **Warnung** „STALL“ mit Alarmton (M-060) ab Stärke 0,02, Anstellwinkel
     0,27 rad oder Fahrt unter 110 % der Abrissfahrt; die Autopiloten
     (`autopilot.rs`) schützen sich selbst.
@@ -184,23 +187,22 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     Übersicht `cargo run --release -p f29-core --example flight_report`; 3000 m,
     60 % Treibstoff): Abrissfahrt 125 kt, mit Klappen 108 kt (volle Tanks,
     Meereshöhe). Höhenverlust (loslassen, dann halber Zug): horizontal verzögert
-    ≈ 4900 ft (Klappen ≈ 4200), aus 40°-Steigflug ≈ 5200 ft (≈ 4400), 60°-Kurve bei
+    ≈ 160 ft (Klappen ≈ 60), aus 40°-Steigflug ≈ 540 ft (≈ 290), 60°-Kurve bei
     250 kt voll gezogen keiner. Voller Zug ab 185 kt reißt in der 70°-Kurve nach
-    1,6 s ab (Klappen 1,9 s), waagerecht nach 8,6 s. 30 s bei 1,2 × Vs mit
+    1,6 s ab (Klappen 1,9 s), waagerecht nach 3,3 s. 30 s bei 1,2 × Vs mit
     gehaltener Nase: −330 ft, mit Klappen ±0. Start voll gezogen: bei 15°
-    losgelassen kein Abriss; gehalten Abriss in ≈ 300 ft, mit Klappen höchstens
-    ≈ 640 ft.
+    losgelassen kein Abriss; gehalten Abriss in ≈ 80 ft, größte Höhe ≈ 660 ft,
+    mit Klappen ≈ 1630 ft.
 - **Abweichungen:** Kräftephysik; Rollen allein zieht keine g-Last (Querlage ohne
-  Ziehen ergibt eine sinkende Kurve); der Abriss rastet ein, weil unsere Abrissfahrt
-  am Knüppel hängt und Loslassen ihn sonst sofort beendete. Unser Abriss ist damit
-  deutlich härter als der des Originals (rund 5000 ft Höhenverlust, Wunsch des
-  Spielers), dort kostet vor allem das Durchsacken Höhe; die Ruder verlieren bei
-  uns im Abriss ihre Wirkung. Dafür kosten Kurven und Ziehen bei uns viel weniger
-  Fahrt. Die Nase kippt Richtung senkrecht, auch der Anstellwinkel löst aus;
-  Klappen mildern und senken nur den 1-g-Anteil der Abrissfahrt; diese hängt vom
-  Gewicht ab; das Durchsacken beginnt erst nahe der 1-g-Abrissfahrt, unabhängig
-  von Knüppel und Querlage; kein stärkerer Abriss auf hoher Stufe oder bei
-  Schaden.
+  Ziehen ergibt eine sinkende Kurve); Kurven und Ziehen kosten viel weniger Fahrt
+  als im Original. Auch der Anstellwinkel löst aus; der Nickabfall wächst mit
+  der Ruderwirkung statt allein mit dem Fahrtdefizit (in der Kräftephysik
+  risse eine harte Kurve bei hoher Fahrt sonst voll ab). Klappen mildern und
+  senken nur den 1-g-Anteil der Abrissfahrt; diese hängt vom Gewicht ab. Das
+  Durchsacken beginnt erst nahe der 1-g-Abrissfahrt, unabhängig von Knüppel und
+  Querlage – unter Last gerechnet verdarb es das Abfangen bei der Landung.
+  Kein stärkerer Nickabfall auf hoher Stufe oder bei Schaden: Ein schwächerer
+  machte harte Kurven auf leichten Stufen schlechter statt leichter.
 - **Status:** umgesetzt.
 
 ### M-009 Treibstoff

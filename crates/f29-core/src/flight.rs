@@ -13,10 +13,11 @@
 //! **Strömungsabriss** ist eine stetige Größe 0..1, kein Schaltzustand. Sie
 //! folgt dem Fahrtdefizit gegenüber der Abrissgeschwindigkeit
 //! `v_s = v_s1g(ρ) · √n_angefordert` – je höher und je härter gezogen, desto
-//! früher. Mit der Abrissstärke wachsen Auftriebs- und Ruderverlust und ein
-//! Abkippen der Nase Richtung senkrecht nach unten. Im Sturz kommt die Fahrt
-//! zurück, die Abrissstärke sinkt stetig, und das Flugzeug lässt sich langsam
-//! abfangen; die Nickwirkung wächst mit der Fahrt.
+//! früher. Mit ihr wächst allein der Nickabfall: Die Nase sinkt umso schneller,
+//! je weiter die Fahrt unter der Abrissfahrt liegt. Es gibt keine Einrastung
+//! und keinen Ruderverlust – reicht die Fahrt wieder (Nase unten, Knüppel
+//! losgelassen), endet der Abriss von selbst. Höhe kostet vor allem das
+//! Durchsacken ([`sink_angle`]).
 //!
 //! **Treibstoff** ist echte Masse: Mit vollen Tanks ist das Flugzeug träge,
 //! gegen Ende leichter. Der Verbrauch wächst mit dem Quadrat der
@@ -167,17 +168,13 @@ pub struct AeroData {
 const MIN_AERO_SPEED: f64 = 1.0;
 /// Unterhalb dieser Geschwindigkeit sind Bahnhaltung und Koordination aus.
 const MIN_FBW_SPEED: f64 = 40.0;
-/// Wie schnell sich die Flugbahn bei vollem Abriss zur Nase dreht (1/s).
-/// Das Flugzeug fällt dadurch der Nase nach, statt flach durchzusacken.
-const STALL_PATH_ALIGN: f64 = 1.6;
-/// Anstellwinkel jenseits des Abrisswinkels, bei dem der Abriss voll ist (rad).
-const STALL_ALPHA_FULL: f64 = 0.2;
 /// Ab diesem Winkel zur Senkrechten (rad) kippt die Nase im Abriss nicht weiter.
 const STALL_DIVE_CONE: f64 = 0.2;
-/// Anteil der Ruderwirkung, der bei vollem Abriss bleibt.
-const STALL_CONTROL_RETAINED: f64 = 0.1;
-/// Zusätzlicher Widerstandsbeiwert bei vollem Abriss.
-const STALL_EXTRA_DRAG: f64 = 0.08;
+/// Nickabfall bei vollem Abriss zusätzlich zu `stall_pitch_break`, als
+/// Vielfaches der Nickrate, die die Ruder gerade aufbringen.
+const STALL_PULL_MARGIN: f64 = 3.0;
+/// Anstellwinkel über dem Abrisswinkel (rad), bei dem der Abriss voll ist.
+const STALL_ALPHA_FULL: f64 = 0.2;
 /// Abrissstärke, ab der ein Abriss als „merklich“ gilt (Anzeige, Tests).
 pub const STALL_NOTICEABLE: f64 = 0.1;
 /// Ausfahrgeschwindigkeit der Luftbremse, 1/s.
@@ -234,12 +231,12 @@ pub fn drag_coefficient(spec: &AircraftSpec, alpha: f64, cl: f64, airbrake: f64,
 /// stetig mit etwa Fahrt × sin(Winkel). Wer die Höhe halten will, nimmt die
 /// Nase höher und braucht mehr Schub. Er wächst quadratisch zur Abrissfahrt
 /// hin; Klappen lindern ihn (siehe [`flap_relief`]).
-pub fn sink_angle(spec: &AircraftSpec, tas: f64, stall_speed_1g: f64, flaps: f64) -> f64 {
-    if stall_speed_1g <= 0.0 {
+pub fn sink_angle(spec: &AircraftSpec, tas: f64, stall_speed: f64, flaps: f64) -> f64 {
+    if stall_speed <= 0.0 {
         return 0.0;
     }
     let onset = spec.sink_onset_factor;
-    let x = ((onset - tas / stall_speed_1g) / (onset - 1.0)).clamp(0.0, 1.0);
+    let x = ((onset - tas / stall_speed) / (onset - 1.0)).clamp(0.0, 1.0);
     spec.sink_angle_max_rad * x * x * flap_relief(spec, flaps)
 }
 
@@ -270,21 +267,15 @@ pub fn aero_data(spec: &AircraftSpec, s: &AircraftState) -> AeroData {
     let sink = if s.on_ground {
         0.0
     } else {
-        // Im Abriss übernimmt die Abrissmechanik; beides zusammen wäre doppelt.
         let ground_effect = (s.height_agl_m / SINK_GROUND_EFFECT_M).clamp(0.0, 1.0);
         let vs = spec.stall_speed_1g(s.mass(spec), air.density, s.flaps);
-        sink_angle(spec, tas, vs, s.flaps) * ground_effect * (1.0 - s.stall)
+        sink_angle(spec, tas, vs, s.flaps) * ground_effect
     };
     let wing_alpha = alpha - sink;
-    let mut cl = lift_coefficient(spec, wing_alpha) + spec.flap_cl * s.flaps;
-    let mut cd = drag_coefficient(spec, wing_alpha, cl, s.airbrake, s.flaps)
+    let cl = lift_coefficient(spec, wing_alpha) + spec.flap_cl * s.flaps;
+    let cd = drag_coefficient(spec, wing_alpha, cl, s.airbrake, s.flaps)
         + spec.flap_cd * s.flaps
         + spec.gear_cd * s.gear;
-    if s.stall > 0.0 {
-        // Abgerissene Strömung: Auftrieb bricht ein, Widerstand steigt.
-        cl *= 1.0 + (spec.stall_lift_factor - 1.0) * s.stall;
-        cd += STALL_EXTRA_DRAG * s.stall;
-    }
     let ca = detmath::cos(alpha);
     // Normalkraft in Körper-z (Auftrieb und Widerstand projiziert).
     let fz = qbar * spec.wing_area_m2 * (-cl * ca - cd * (vb.z / tas));
@@ -432,9 +423,9 @@ fn fbw_rate_command(spec: &AircraftSpec, s: &AircraftState, aero: &AeroData, c: 
     // Ratenkommando: Knüppel neutral ⇒ q = 0. Der Geradeausflug ist damit
     // ein stabiles Gleichgewicht (zu wenig Auftrieb ⇒ Bahn krümmt sich nach
     // unten ⇒ α wächst ⇒ Auftrieb wächst), es braucht keine Kompensation.
-    // Im Abriss verlieren die Ruder ihre Wirkung (stetig mit der Abrissstärke).
-    let stall_eff = 1.0 + (STALL_CONTROL_RETAINED - 1.0) * aero.stall;
-    let mut q_cmd = c.pitch_f() * spec.max_pitch_rate * eff * stall_eff;
+    // Die Ruder wirken auch im Abriss; gegen den Nickabfall kommt voller Zug
+    // bei wenig Fahrt aber kaum an.
+    let mut q_cmd = c.pitch_f() * spec.max_pitch_rate * eff;
     if v > MIN_FBW_SPEED {
         // g-Begrenzer über die Bahnkrümmung n ≈ V·q/g + cosθ·cosφ.
         let q_max = (spec.g_limit_pos - ctheta * cphi) * G0 / v;
@@ -442,15 +433,15 @@ fn fbw_rate_command(spec: &AircraftSpec, s: &AircraftState, aero: &AeroData, c: 
         q_cmd = q_cmd.clamp(q_min, q_max);
     }
     // --- Rollen ---
-    let p_cmd = c.roll_f() * spec.max_roll_rate * eff * stall_eff;
+    let p_cmd = c.roll_f() * spec.max_roll_rate * eff;
 
     // --- Gieren ---
     let mut r_cmd = c.yaw_f() * spec.max_yaw_rate * eff + spec.yaw_damper_gain * aero.beta;
-    if v > MIN_FBW_SPEED && aero.stall < 0.5 {
+    if v > MIN_FBW_SPEED {
         r_cmd += (G0 / v * sphi * ctheta).clamp(-0.3, 0.3);
     }
 
-    DVec3::new(p_cmd, q_cmd, r_cmd) + stall_departure_rates(spec, s)
+    DVec3::new(p_cmd, q_cmd, r_cmd) + stall_departure_rates(spec, s, eff)
 }
 
 /// Ruderwirksamkeit 0,1..1, steigt mit dem Staudruck.
@@ -487,8 +478,8 @@ pub fn stick_g_per_unit(spec: &AircraftSpec, tas: f64, qbar: f64) -> f64 {
     rate_g.min(spec.stall_stick_g)
 }
 
-/// Faktor 0..1, mit dem Klappen Abriss und Durchsacken mildern: Einrastung,
-/// Abkippen und Durchsackwinkel werden damit multipliziert.
+/// Faktor 0..1, mit dem Klappen Abriss und Durchsacken mildern: Nickabfall
+/// und Durchsackwinkel werden damit multipliziert.
 pub fn flap_relief(spec: &AircraftSpec, flaps: f64) -> f64 {
     1.0 - spec.flap_stall_relief * flaps.clamp(0.0, 1.0)
 }
@@ -507,17 +498,18 @@ pub fn stall_speed(spec: &AircraftSpec, mass_kg: f64, density: f64, n: f64, flap
 
 /// Ziel-Abrissstärke 0..1 aus zwei Auslösern: Fahrt unter der Abrissfahrt
 /// `vs` (bei der angeforderten g-Last; Defizit relativ, voll ab
-/// `stall_deficit_full`) oder Anstellwinkel über dem Abrisswinkel.
+/// `stall_deficit_full`) oder Anstellwinkel über dem Abrisswinkel – sonst
+/// fiele das Flugzeug mit erhobener Nase flach durch, ohne dass sie sinkt.
 pub fn stall_target(spec: &AircraftSpec, vs: f64, tas: f64, wing_alpha: f64) -> f64 {
     let by_speed = ((vs - tas) / (spec.stall_deficit_full * vs)).clamp(0.0, 1.0);
     let by_alpha = ((wing_alpha.abs() - spec.alpha_stall_rad) / STALL_ALPHA_FULL).clamp(0.0, 1.0);
     by_speed.max(by_alpha)
 }
 
-/// Abkippen im Abriss: Drehung, die die Nase aus jeder Lage Richtung
-/// senkrecht nach unten bringt (über Nicken und Gieren, Rollen bleibt frei),
+/// Nickabfall im Abriss: Drehung, die die Nase aus jeder Lage Richtung
+/// senkrecht nach unten senkt (über Nicken und Gieren, Rollen bleibt frei),
 /// proportional zur Abrissstärke.
-fn stall_departure_rates(spec: &AircraftSpec, s: &AircraftState) -> DVec3 {
+fn stall_departure_rates(spec: &AircraftSpec, s: &AircraftState, eff: f64) -> DVec3 {
     if s.stall <= 0.0 {
         return DVec3::ZERO;
     }
@@ -535,7 +527,11 @@ fn stall_departure_rates(spec: &AircraftSpec, s: &AircraftState) -> DVec3 {
     let dir = if len > 0.05 { axis / len } else { DVec3::new(0.0, -1.0, 0.0) };
     // Weich auslaufen, wenn die Nase fast senkrecht steht
     let fade = ((angle - STALL_DIVE_CONE) / 0.4).min(1.0);
-    dir * (spec.stall_pitch_break * flap_relief(spec, s.flaps) * fade * s.stall)
+    // Der Zuschlag hält den Nickabfall über dem, was der Knüppel dagegen
+    // aufbringt: langsam sinkt die Nase sacht, schnell und hart gezogen
+    // bleibt es beim Schütteln an der Grenze statt eines vollen Abrisses.
+    let rate = spec.stall_pitch_break + STALL_PULL_MARGIN * spec.max_pitch_rate * eff;
+    dir * (rate * flap_relief(spec, s.flaps) * fade * s.stall)
 }
 
 /// Ein Integrationsschritt. `gust` sind Störungen der Drehraten (rad/s, z. B.
@@ -564,13 +560,6 @@ pub fn step(spec: &AircraftSpec, s: &mut AircraftState, c: &ControlFrame, gust: 
         // Durchsacken kostet Energie: Ohne diesen Zusatzwiderstand würde das
         // Sinken in Fahrt umgesetzt, und das Flugzeug finge sich von selbst.
         force_body -= v_hat * (mass * G0 * detmath::sin(aero.sink_angle));
-        if s.stall > 0.0 {
-            // Flugbahn zur Nase drehen: Kraft senkrecht zur Geschwindigkeit,
-            // ändert also nur die Richtung, nicht den Betrag der Fahrt.
-            let to_nose = DVec3::X - v_hat * v_hat.x;
-            let relief = flap_relief(spec, s.flaps);
-            force_body += to_nose * (mass * aero.tas * STALL_PATH_ALIGN * relief * s.stall);
-        }
     }
     let force_world = s.attitude.rotate(force_body) + DVec3::new(0.0, 0.0, mass * G0);
     let accel = force_world / mass;
@@ -580,30 +569,15 @@ pub fn step(spec: &AircraftSpec, s: &mut AircraftState, c: &ControlFrame, gust: 
     s.position += s.velocity * dt;
     s.attitude = (s.attitude * DQuat::from_rotation_vector(s.body_rates * dt)).normalize();
 
-    // Abrissstärke folgt stetig ihrem Ziel (siehe [`stall_target`]). Ein
-    // merklicher Abriss „rastet ein“: Bis die Fahrt `stall_recovery_factor` ×
-    // 1-g-Abrissfahrt erreicht, bleibt er mindestens bei `stall_latch_strength`
-    // (mit Klappen milder). Die Nase fällt deutlich, das Flugzeug verliert Höhe,
-    // auch wenn der Pilot sofort loslässt – und es gibt kein Pendeln zwischen
-    // Abriss und anliegender Strömung. Danach klingt er mit
-    // `stall_recovery_time_s` ab.
+    // Abrissstärke folgt stetig dem Fahrtdefizit, in beide Richtungen gleich
+    // schnell: kein Schaltzustand, keine Einrastung.
     let target = if aero.tas >= MIN_AERO_SPEED {
-        let vs = spec.stall_speed_1g(mass, aero.density, s.flaps);
         let n = demanded_load_factor(spec, s, c, aero.tas, aero.qbar);
-        let v_load = stall_speed(spec, mass, aero.density, n, s.flaps);
-        let target = stall_target(spec, v_load, aero.tas, aero.wing_alpha);
-        // Erholung gegen die 1-g-Abrissfahrt: Wer schnell genug ist, fängt
-        // sich, auch wenn er noch etwas zieht.
-        if s.stall > STALL_NOTICEABLE && aero.tas < spec.stall_recovery_factor * vs {
-            target.max(spec.stall_latch_strength * flap_relief(spec, s.flaps))
-        } else {
-            target
-        }
+        stall_target(spec, stall_speed(spec, mass, aero.density, n, s.flaps), aero.tas, aero.wing_alpha)
     } else {
         1.0
     };
-    let tau = if target >= s.stall { spec.stall_time_constant_s } else { spec.stall_recovery_time_s };
-    s.stall += (target - s.stall) * (dt / tau).min(1.0);
+    s.stall += (target - s.stall) * (dt / spec.stall_time_constant_s).min(1.0);
 
     aero
 }
@@ -696,20 +670,6 @@ mod tests {
         assert!(neutral.stall < 0.05, "neutral: {}", neutral.stall);
         assert!(pulled.stall > neutral.stall + 0.1, "gezogen: {}", pulled.stall);
         assert!(level.stall < pulled.stall - 0.1, "waagerecht {} vs Kurve {}", level.stall, pulled.stall);
-    }
-
-    #[test]
-    fn stalled_lift_collapses() {
-        let spec = &F29_SPEC;
-        let mut st = AircraftState::level(0.0, 0.0, 5000.0, 0.0, 150.0);
-        st.attitude = DQuat::from_euler(0.0, 0.2, 0.0);
-        let clean = aero_data(spec, &st).cl;
-        st.stall = 1.0;
-        let stalled = aero_data(spec, &st).cl;
-        assert!((stalled - clean * spec.stall_lift_factor).abs() < 1e-9);
-        st.stall = 0.5;
-        let half = aero_data(spec, &st).cl;
-        assert!(half < clean && half > stalled, "Auftrieb muss stetig mit der Abrissstärke fallen");
     }
 
     #[test]

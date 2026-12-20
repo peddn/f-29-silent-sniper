@@ -4,7 +4,7 @@ Die F-29 ist ein schweres Angriffsflugzeug mit zwei Triebwerken ohne
 Nachbrenner, das aus Gründen der Tarnung untermotorisiert ist. Sie fliegt
 gutmütig, solange sie Fahrt hat, und verzeiht wenig, wenn die Fahrt fehlt.
 Kurz gesagt: **Fahrt ist Leben.** Harte Kurven kosten viel Fahrt, steiles
-Steigen endet im Abriss, und wer langsam zu hart zieht, verliert viel Höhe.
+Steigen endet im Abriss, und wer langsam fliegt, sackt durch.
 Zum Landen und für den Langsamflug gibt es die Klappen.
 
 Code: `crates/f29-core/src/flight.rs`, Werte in `crates/f29-data/src/aircraft.rs`
@@ -118,30 +118,37 @@ Die Strömung reißt ab, wenn eine von zwei Bedingungen eintritt:
 
 Wie schnell das geht, zeigen Messungen in 3000 m mit 60 % Treibstoff: Bei
 343 km/h voll gezogen reißt die Strömung in der 70°-Kurve nach 1,6 s ab (mit
-Klappen nach 1,9 s), waagerecht hochgezogen nach 8,6 s.
+Klappen nach 1,9 s), waagerecht hochgezogen nach 3,3 s.
 
-**Was dann passiert:** Die Stärke des Abrisses baut sich in Bruchteilen einer
-Sekunde auf und wächst mit dem Fahrtdefizit. Bei vollem Abriss:
+**Was dann passiert:** Die Stärke des Abrisses folgt in Bruchteilen einer
+Sekunde dem Fahrtdefizit bzw. dem zu großen Anstellwinkel. Mit ihr wächst nur
+eines: **Die Nase sinkt**, aus jeder Lage Richtung senkrecht nach unten, umso
+schneller, je stärker der Abriss ist.
 
-- bleiben 18 % des Auftriebs und 10 % der Ruderwirkung;
-- kippt die Nase aus jeder Lage Richtung senkrecht nach unten, die Flugbahn
-  folgt ihr. Rollen bleibt möglich.
+- Bei wenig Fahrt sinkt sie sacht (bei vollem Abriss rund 20° je Sekunde und
+  mehr), bei viel Fahrt kräftig. Sie sinkt immer schneller, als der Knüppel sie
+  heben kann.
+- Die Ruder behalten ihre Wirkung, Rollen bleibt möglich.
+- Wer voll gezogen hält, hält die Nase knapp über der Grenze und sackt durch,
+  im Tiefflug bis in den Boden.
 
-**Er rastet ein:** Ein merklicher Abriss bleibt mindestens halb so stark, bis
-die Fahrt wieder 1,2-mal die Abrissfahrt erreicht (auf Meereshöhe etwa
-280 km/h). Erst danach klingt er ab. Das kostet viel Höhe, auch wenn man sofort
-loslässt:
+**Er endet von selbst:** Es gibt keine Einrastung. Sobald die Fahrt wieder
+reicht und der Anstellwinkel unter 18° liegt, ist der Abriss vorbei. Loslassen
+hilft sofort, weil der Knüppel dann keine Last mehr fordert. Der Abriss selbst
+kostet deshalb wenig Höhe:
 
 | Ausgangslage (3000 m, 60 % Treibstoff) | Höhenverlust | mit Klappen |
 |---|---|---|
-| waagerecht bis zum Abriss verzögert | etwa 1500 m | etwa 1300 m |
-| Abriss aus 40°-Steigflug | etwa 1600 m | etwa 1350 m |
+| waagerecht bis zum Abriss verzögert | etwa 50 m | etwa 17 m |
+| Abriss aus 40°-Steigflug | etwa 165 m | etwa 90 m |
 | 60°-Kurve mit 463 km/h voll gezogen | keiner | – |
 
-Kurze Abrisse in schnellen Kurven bleiben also kurz.
+Gefährlich bleibt, was davor und daneben geschieht: der Fahrtverlust in harten
+Kurven und im Steigflug, und das Durchsacken im Langsamflug (nächster
+Abschnitt).
 
-**Abfangen:** Knüppel loslassen, die Nase fallen lassen, Fahrt aufnehmen, dann
-mäßig ziehen. Wer zu früh voll zieht, bleibt im Abriss.
+**Abfangen:** Knüppel nachlassen, die Nase sinken lassen, Fahrt aufnehmen, dann
+mäßig ziehen. Wer sofort wieder voll zieht, reißt erneut ab.
 
 **Warnung:** „STALL“ mit Warnton erscheint, sobald einer dieser Fälle eintritt:
 - der Abriss setzt ein;
@@ -166,7 +173,7 @@ Abrissfahrt um bis zu 14°.
 - **Klappen (F):** 2 s Fahrzeit, bei jeder Fahrt nutzbar.
   - Sie senken die Abrissfahrt im Geradeausflug um 14 %, unter Last nicht.
   - Sie kosten etwas Fahrt, mindern aber den Widerstand in harten Kurven.
-  - Sie machen Abriss und Durchsacken um 30 % milder und halbieren die
+  - Sie machen Nickabfall und Durchsacken um 30 % milder und halbieren die
     Turbulenz.
   - Für Start, Langsamflug und Landung sind sie das wichtigste Hilfsmittel.
 - **Fahrwerk (G):** 5 s Fahrzeit, am Boden nicht einfahrbar.
@@ -212,8 +219,9 @@ Abrissfahrt um bis zu 14°.
   - Das Flugzeug hebt ab, sobald der Auftrieb es trägt.
   - Mit vollen Tanks und üblicher Beladung braucht es mit Klappen etwa 630 m
     Bahn (18,5 s, Abheben bei 252 km/h), ohne Klappen 910 m (22 s, 300 km/h).
-- **Nach dem Abheben:** Wer voll gezogen hält, reißt in etwa 90 m Höhe ab. Mit
-  Klappen bleibt es ohne Abriss, das Flugzeug kommt aber nur auf etwa 190 m.
+- **Nach dem Abheben:** Wer voll gezogen hält, reißt schon in etwa 25 m Höhe
+  ab, steigt mit sinkender Nase noch auf etwa 200 m und sackt dann durch. Mit
+  Klappen geht es höher (etwa 500 m), aber auch dort endet es im Abriss.
   Wer bei 15° Nicklage nachlässt, ist nach einer Minute etwa 690 m hoch.
 - **Landung:** Bewertet wird die erste Bodenberührung:
 
@@ -302,14 +310,13 @@ denselben Werten berechnet, ohne Waffen.
 | `f29-data/src/aircraft.rs` | `g_limit_pos`, `g_limit_neg` | 7, 2,5 | g-Begrenzer |
 | `f29-data/src/aircraft.rs` | `alpha_warning_rad` | 0,27 rad (15,5°) | Anstellwinkel der Abrisswarnung |
 | `f29-data/src/aircraft.rs` | `stall_stick_g`, `stall_stick_level_factor` | 2,8 g, 0,4 | Last, die voller Zug für die Abrissfahrt fordert; Anteil mit waagerechten Flächen – wie leicht Kurven und Hochziehen abreißen |
-| `f29-data/src/aircraft.rs` | `stall_deficit_full`, `stall_time_constant_s` | 0,18, 0,3 s | bei welchem Fahrtdefizit der Abriss voll ist, wie schnell er sich aufbaut |
-| `f29-data/src/aircraft.rs` | `stall_recovery_factor`, `stall_latch_strength`, `stall_recovery_time_s` | 1,2, 0,5, 1,5 s | Einrasten: bis zu welcher Fahrt, wie stark; Abklingzeit danach – bestimmt den Höhenverlust |
-| `f29-data/src/aircraft.rs` | `stall_pitch_break`, `stall_lift_factor` | 1,9 rad/s, 0,18 | Abkippen der Nase, verbleibender Auftrieb bei vollem Abriss |
+| `f29-data/src/aircraft.rs` | `stall_deficit_full`, `stall_time_constant_s` | 0,18, 0,3 s | bei welchem Fahrtdefizit der Abriss voll ist, wie schnell er sich auf- und abbaut |
+| `f29-data/src/aircraft.rs` | `stall_pitch_break` | 0,35 rad/s | Nickabfall bei vollem Abriss und wenig Fahrt – größer: die Nase sinkt schneller, der Abriss kostet mehr Höhe |
 | `f29-data/src/aircraft.rs` | `gear_time_s`, `gear_max_speed_mps` | 5 s, 128,6 m/s (463 km/h) | Fahrzeit und Höchstfahrt des Fahrwerks |
 | `f29-data/src/aircraft.rs` | `rolling_friction`, `wheel_brake_decel`, `ground_steer_rate` | 0,03, 5 m/s², 0,6 rad/s | Rollreibung, Radbremse, Lenken im Stand |
 | `f29-data/src/aircraft.rs` | `hard_landing_sink_mps`, `max_landing_sink_mps`, `max_landing_bank_rad` | 4 m/s, 7 m/s, 0,26 rad (15°) | Grenzen für harte Landung, Fahrwerksbruch, Flächenberührung |
-| `f29-core/src/flight.rs` | `STALL_CONTROL_RETAINED`, `STALL_EXTRA_DRAG`, `STALL_PATH_ALIGN` | 0,1, 0,08, 1,6 je s | Ruderwirkung, Zusatzwiderstand und Bahndrehung zur Nase bei vollem Abriss |
-| `f29-core/src/flight.rs` | `STALL_ALPHA_FULL`, `STALL_DIVE_CONE` | 0,2 rad, 0,2 rad | Abriss voll bei so viel über dem Abrisswinkel; ab diesem Winkel zur Senkrechten kippt die Nase nicht weiter |
+| `f29-core/src/flight.rs` | `STALL_PULL_MARGIN` | 3 | Zuschlag auf den Nickabfall als Vielfaches der Nickrate, die die Ruder gerade aufbringen – kleiner: harte Kurven bei hoher Fahrt reißen voll ab |
+| `f29-core/src/flight.rs` | `STALL_ALPHA_FULL`, `STALL_DIVE_CONE` | 0,2 rad, 0,2 rad | Abriss voll bei so viel über dem Abrisswinkel; ab diesem Winkel zur Senkrechten sinkt die Nase nicht weiter |
 | `f29-core/src/flight.rs` | `AIRBRAKE_RATE` | 1,25 je s | Ausfahrzeit der Luftbremse |
 | `f29-core/src/flight.rs` | `ROTATE_FACTOR`, `TAKEOFF_PITCH`, `TAKEOFF_PITCH_RATE` | 1,1, 0,209 rad (12°), 0,12 rad/s | Abhebefahrt, Nicklage und Nickrate beim Rotieren |
 | `f29-core/src/flight.rs` | `STEER_HALF_SPEED`, `NOSE_SETTLE_RATE` | 15 m/s, 0,15 rad/s | Lenken bei Fahrt, Absenken der Nase am Boden |
