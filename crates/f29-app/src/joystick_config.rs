@@ -1,6 +1,7 @@
 //! Joystick-Belegung als Text (`config/joystick.cfg`). Ohne Bevy-Abhängigkeit,
 //! damit sich das Einlesen für sich prüfen lässt.
 
+use f29_hud::mfd::RightPage;
 use std::fmt;
 
 /// Eine Achse in der Schreibweise der Belegungsdatei.
@@ -78,10 +79,14 @@ pub enum Action {
     ZoomOut,
     MapMode,
     MfdPage,
+    /// Bestimmte Seite des rechten MFDs.
+    Page(RightPage),
     HudMode,
     View,
     Pause,
     TimeWarp,
+    /// Zeitraffer aus.
+    TimeNormal,
     Eject,
     /// Blick aus dem Cockpit (M-035).
     CockpitForward,
@@ -98,7 +103,7 @@ pub enum Action {
 }
 
 impl Action {
-    pub const ALL: [(Action, &'static str); 38] = [
+    pub const ALL: [(Action, &'static str); 43] = [
         (Action::Gun, "gun"),
         (Action::Fire, "fire"),
         (Action::NextWeapon, "next_weapon"),
@@ -121,10 +126,15 @@ impl Action {
         (Action::ZoomOut, "zoom_out"),
         (Action::MapMode, "map_mode"),
         (Action::MfdPage, "mfd_page"),
+        (Action::Page(RightPage::Target), "page_target"),
+        (Action::Page(RightPage::Weapons), "page_weapons"),
+        (Action::Page(RightPage::Systems), "page_systems"),
+        (Action::Page(RightPage::Mission), "page_mission"),
         (Action::HudMode, "hud_mode"),
         (Action::View, "view"),
         (Action::Pause, "pause"),
         (Action::TimeWarp, "time_warp"),
+        (Action::TimeNormal, "time_normal"),
         (Action::Eject, "eject"),
         (Action::CockpitForward, "cockpit_forward"),
         (Action::CockpitLeft, "cockpit_left"),

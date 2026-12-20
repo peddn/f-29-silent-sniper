@@ -170,17 +170,17 @@ Abrissfahrt um bis zu 14°.
 
 ## Klappen, Fahrwerk, Luftbremse
 
-- **Klappen (F):** 2 s Fahrzeit, bei jeder Fahrt nutzbar.
+- **Klappen (9):** 2 s Fahrzeit, bei jeder Fahrt nutzbar.
   - Sie senken die Abrissfahrt im Geradeausflug um 14 %, unter Last nicht.
   - Sie kosten etwas Fahrt, mindern aber den Widerstand in harten Kurven.
   - Sie machen Nickabfall und Durchsacken um 30 % milder und halbieren die
     Turbulenz.
   - Für Start, Langsamflug und Landung sind sie das wichtigste Hilfsmittel.
-- **Fahrwerk (G):** 5 s Fahrzeit, am Boden nicht einfahrbar.
+- **Fahrwerk (6):** 5 s Fahrzeit, am Boden nicht einfahrbar.
   - Ausgefahren verdreifacht es fast den Grundwiderstand.
   - In der Luft rüttelt es immer leicht.
   - Über 463 km/h rüttelt es stärker, und „GEAR SPEED“ erscheint.
-- **Luftbremse (B):** in 0,8 s ausgefahren, vervierfacht etwa den
+- **Luftbremse (0):** in 0,8 s ausgefahren, vervierfacht etwa den
   Grundwiderstand. Am Boden wirkt dieselbe Taste als Radbremse.
 
 ## Treibstoff
@@ -210,7 +210,7 @@ Abrissfahrt um bis zu 14°.
 - **Rollen:** Am Boden gibt es keine Querlage.
   - Gelenkt wird mit dem Knüppel (Rollen) und dem Seitenruder, auch im Stand:
     im Stand mit 34°/s, bei 54 km/h noch mit der Hälfte.
-  - Die Radbremse (B) verzögert mit bis zu 5 m/s².
+  - Die Radbremse (0) verzögert mit bis zu 5 m/s².
   - Wer schneller als 43 km/h die befestigte Fläche verlässt, verunglückt
     („OFF RUNWAY“).
 - **Start:**

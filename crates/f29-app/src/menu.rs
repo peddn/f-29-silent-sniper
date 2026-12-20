@@ -314,9 +314,9 @@ fn menu_input(
     let hit = pointer.filter(|_| moved || click || alternate).and_then(|p| ui::hit(&state, &duty, p));
     let clicked = click && hit.is_some();
     if state.menu.is_none() {
-        // Enter oder ein Klick auf CONTINUE blättert die Nachbesprechung wie
-        // Leertaste und Auslöser.
-        if state.sim.mission_over() && (keys.just_pressed(KeyCode::Enter) || clicked) {
+        // Leertaste oder ein Klick auf CONTINUE blättert die Nachbesprechung
+        // wie Enter und Auslöser (beide `Action::Fire`).
+        if state.sim.mission_over() && (keys.just_pressed(KeyCode::Space) || clicked) {
             view.debrief += 1;
         }
         // Fliegt ein Pilot aus dem Dienstplan, folgt noch die Ehrung.
@@ -333,7 +333,7 @@ fn menu_input(
     let act = |a: Action| actions.0.iter().any(|&(x, pressed, _)| x == a && pressed);
     let up = keys.any_just_pressed([KeyCode::ArrowUp, KeyCode::KeyW]) || act(Action::LookForward);
     let down = keys.any_just_pressed([KeyCode::ArrowDown, KeyCode::KeyS]) || act(Action::LookAft);
-    let ok = keys.just_pressed(KeyCode::Enter) || act(Action::Fire);
+    let ok = keys.just_pressed(KeyCode::Space) || act(Action::Fire);
     let left = keys.any_just_pressed([KeyCode::ArrowLeft, KeyCode::KeyA]) || act(Action::LookLeft);
     let right = keys.any_just_pressed([KeyCode::ArrowRight, KeyCode::KeyD]) || act(Action::LookRight);
     actions.0.retain(|&(a, ..)| a == Action::Quit);
