@@ -61,7 +61,7 @@ fn hard_turns_stall_sooner_than_level_pulls() {
 /// Harte Kurven kosten Fahrt, Manöverklappen weniger.
 #[test]
 fn hard_turns_bleed_energy_less_with_flaps() {
-    within("turn_speed_clean", 300.0, 420.0);
+    within("turn_speed_clean", 270.0, 340.0);
     assert!(v("turn_speed_flaps") > v("turn_speed_clean") + 5.0, "Klappen sparen in der Kurve keine Fahrt");
 }
 

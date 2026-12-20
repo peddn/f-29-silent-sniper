@@ -35,12 +35,15 @@ Strömungsabriss ergeben sich daraus.
 
 - **Auftrieb** wächst mit dem Anstellwinkel, also dem Winkel zwischen Nase und
   Flugbahn. Ab 18° reißt die Strömung ab (siehe unten).
-- **Widerstand** hat drei Teile:
+- **Widerstand** hat vier Teile:
   - einen Grundwiderstand, der mit dem Quadrat der Fahrt wächst und die
     Höchstfahrt bestimmt;
   - einen auftriebsbedingten Widerstand, der mit dem Quadrat des Auftriebs
     wächst. Deshalb kosten harte Kurven so viel Fahrt; die facettierte Zelle
     hat davon besonders viel;
+  - einen Lastwiderstand, der mit dem Quadrat der Last über 1 g wächst und
+    Ziehen und harte Kurven zusätzlich Fahrt kosten lässt. Im Geradeausflug
+    ist er null; bei 7 g bremst er allein mit rund 0,7 g;
   - Zuschläge für Fahrwerk, Klappen und Luftbremse.
 - **Schub** folgt dem Schubhebel mit etwa einer Sekunde Verzögerung. Er nimmt
   mit der Luftdichte ab: in 3000 m auf 80 %, in 6000 m auf 63 %, in 9000 m auf
@@ -97,7 +100,7 @@ Abrissfahrt rund 12 % tiefer; Waffen machen alles etwas schlechter.
 - **Kurvenrate am g-Begrenzer:** 23°/s bei 600 km/h (Radius etwa 410 m),
   17,5°/s bei 800 km/h (etwa 730 m).
 - **Fahrtverlust:** So eine Kurve kostet viel Fahrt. 8 s am g-Begrenzer machen
-  aus 833 km/h noch 693 km/h, mit Klappen 715 km/h.
+  aus 833 km/h noch 568 km/h, mit Klappen 622 km/h.
 - **Ohne Fahrtverlust** hält das Flugzeug bei Vollgas auf Meereshöhe etwa 4 g
   (bei 800 km/h 10,7°/s), in 3000 m noch 3,4 g.
 
@@ -300,6 +303,7 @@ denselben Werten berechnet, ohne Waffen.
 | `f29-data/src/aircraft.rs` | `post_stall_lift_drop` | 8 | wie schnell der Auftrieb jenseits des Abrisswinkels fällt |
 | `f29-data/src/aircraft.rs` | `cd0` | 0,024 | Grundwiderstand: Höchstfahrt |
 | `f29-data/src/aircraft.rs` | `induced_drag_k` | 0,15 | Widerstand durch Auftrieb: Fahrtverlust in Kurven, Steigen |
+| `f29-data/src/aircraft.rs` | `load_drag` | 0,02 | Lastwiderstand: Verzögerung in g je (Last − 1)² – größer: Ziehen und harte Kurven kosten mehr Fahrt, der Geradeausflug bleibt gleich |
 | `f29-data/src/aircraft.rs` | `airbrake_cd`, `gear_cd` | 0,07, 0,045 | Widerstand von Luftbremse und Fahrwerk |
 | `f29-data/src/aircraft.rs` | `cy_beta`, `yaw_damper_gain` | 0,65, 2,5 | Seitenkraft beim Schieben, Gierdämpfer |
 | `f29-data/src/aircraft.rs` | `flap_cl`, `flap_cd`, `flap_induced_factor`, `flap_stall_relief`, `flap_rate` | 0,40, 0,016, 0,6, 0,3, 0,5 je s | Klappen: Abrissfahrt, Fahrtverlust geradeaus und in Kurven, Milderung von Abriss und Durchsacken, Fahrzeit |

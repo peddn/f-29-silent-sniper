@@ -56,6 +56,10 @@ pub struct AircraftSpec {
     /// Faktor auf den induzierten Widerstand bei voll ausgefahrenen Klappen
     /// (Manöverklappen: in harten Kurven weniger Fahrtverlust).
     pub flap_induced_factor: f64,
+    /// Lastwiderstand: zusätzliche Verzögerung in g je (Last − 1)², damit
+    /// Ziehen und harte Kurven spürbar Fahrt kosten, ohne den Geradeausflug
+    /// zu ändern (Klappen mindern ihn wie den induzierten Widerstand).
+    pub load_drag: f64,
     /// Wie stark voll ausgefahrene Klappen Abriss und Durchsacken mildern
     /// (0..1): Nickabfall und Durchsackwinkel werden mit
     /// 1 − Wert multipliziert. Der einzige Klappenregler für den Langsamflug.
@@ -167,6 +171,7 @@ pub const F29_SPEC: AircraftSpec = AircraftSpec {
     flap_cl: 0.40,
     flap_cd: 0.016,
     flap_induced_factor: 0.6,
+    load_drag: 0.02,
     flap_stall_relief: 0.3,
     flap_rate: 0.5,
 

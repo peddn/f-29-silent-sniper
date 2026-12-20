@@ -85,7 +85,9 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
 - **Referenzstelle:** keine (eigenständiger Entwurf).
 - **Unser Design:** `crates/f29-core/src/flight.rs`, Werte in
   `crates/f29-data/src/aircraft.rs` (`F29_SPEC`, SI).
-  - **Kräfte:** 3D-Bilanz aus Auftrieb über CL(α), Widerstand CD0 + k·CL²,
+  - **Kräfte:** 3D-Bilanz aus Auftrieb über CL(α), Widerstand CD0 + k·CL²
+    plus Lastwiderstand (Gewicht × 0,02 × (n − 1)², `load_drag`: Ziehen und
+    harte Kurven kosten wie im Original viel Fahrt, der Geradeausflug nichts),
     Seitenkraft, Schub ∝ (ρ/ρ0)^0,75 und Gewicht; Masse = Leermasse + Treibstoff
     (M-009) + Waffen; gegen Ende des Flugs ist es leichter, steigt besser und reißt
     später ab. Ein Staudruckwiderstand des Triebwerks im Leerlauf lässt Gas
@@ -101,7 +103,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     Meereshöhe mit vollen Tanks ≈ 64 m/s (125 kt); Schub/Gewicht ≈ 0,52, begrenztes
     Steigvermögen, ein steiler Steigflug endet im Abriss; 7 g erst ab ≈ 170 m/s,
     darunter reißt voller Zug vorher ab; nach 8 s am g-Begrenzer ab 450 kt bleiben
-    ≈ 374 kt; in 3000 m bringen 10 s Vollgas ab 200 m/s +22 m/s, Leerlauf −31 m/s;
+    ≈ 307 kt; in 3000 m bringen 10 s Vollgas ab 200 m/s +22 m/s, Leerlauf −31 m/s;
     Höchstfahrt in Bodennähe ≈ Mach 0,96, in 3000 m knapp Überschall (≈ Mach 1,02):
     bewusst kein Widerstandsanstieg nahe Mach 1 (Entscheidung des Spielers).
 - **Abweichungen:** Kräftemodell statt des Fahrt-und-Lage-Modells des Originals
@@ -194,8 +196,10 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     losgelassen kein Abriss; gehalten Abriss in ≈ 80 ft, größte Höhe ≈ 660 ft,
     mit Klappen ≈ 1630 ft.
 - **Abweichungen:** Kräftephysik; Rollen allein zieht keine g-Last (Querlage ohne
-  Ziehen ergibt eine sinkende Kurve); Kurven und Ziehen kosten viel weniger Fahrt
-  als im Original. Auch der Anstellwinkel löst aus; der Nickabfall wächst mit
+  Ziehen ergibt eine sinkende Kurve – die selbsttätige Last des Originals passte
+  nicht zur Kräftephysik, Spielerentscheidung); Kurven und Ziehen kosten dank
+  Lastwiderstand deutlich Fahrt (M-001), aber weniger als im Original, wo die
+  Zielfahrt bei voller Last auf null fällt. Auch der Anstellwinkel löst aus; der Nickabfall wächst mit
   der Ruderwirkung statt allein mit dem Fahrtdefizit (in der Kräftephysik
   risse eine harte Kurve bei hoher Fahrt sonst voll ab). Klappen mildern und
   senken nur den 1-g-Anteil der Abrissfahrt; diese hängt vom Gewicht ab. Das
@@ -382,8 +386,8 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   `F29_SPEC`: `flap_cl` – der höhere CLmax senkt die 1-g-Abrissfahrt von selbst auf
   ≈ 86 %, unter Last zählt die ohne Klappen (M-004); `flap_cd` – Geradeausflug
   kostet etwas Fahrt; `flap_induced_factor` 0,6 auf den induzierten Widerstand –
-  harte Kurven kosten weniger Fahrt (8 s am g-Begrenzer ab 450 kt: 386 statt
-  374 kt); `flap_stall_relief` 0,3 – Abriss und Durchsacken milder, aber nicht
+  harte Kurven kosten weniger Fahrt (8 s am g-Begrenzer ab 450 kt: 336 statt
+  307 kt; er gilt auch für den Lastwiderstand); `flap_stall_relief` 0,3 – Abriss und Durchsacken milder, aber nicht
   harmlos (M-004). Für Langsamflug und Landung sind Klappen das Schlüsselelement.
   Sie halbieren die Turbulenz (M-006); auf die Sichtbarkeit für Radare wirken sie
   nicht (M-020).

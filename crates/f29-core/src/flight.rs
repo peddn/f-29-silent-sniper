@@ -560,6 +560,11 @@ pub fn step(spec: &AircraftSpec, s: &mut AircraftState, c: &ControlFrame, gust: 
         // Durchsacken kostet Energie: Ohne diesen Zusatzwiderstand würde das
         // Sinken in Fahrt umgesetzt, und das Flugzeug finge sich von selbst.
         force_body -= v_hat * (mass * G0 * detmath::sin(aero.sink_angle));
+        // Lastwiderstand: Ziehen und harte Kurven kosten zusätzlich Fahrt,
+        // quadratisch mit der Last über 1 g. Der Geradeausflug bleibt unberührt.
+        let over = (aero.load_factor.abs() - 1.0).max(0.0);
+        let relief = 1.0 + (spec.flap_induced_factor - 1.0) * s.flaps;
+        force_body -= v_hat * (mass * G0 * spec.load_drag * relief * over * over);
     }
     let force_world = s.attitude.rotate(force_body) + DVec3::new(0.0, 0.0, mass * G0);
     let accel = force_world / mass;
