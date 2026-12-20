@@ -29,6 +29,16 @@ byte-identisches Assembler-Skelett nach und portiert Routinen schrittweise zurü
 > der Code des Originals. Für uns ist f19re deshalb **nur zum Lesen** da, als Quelle
 > für Verhaltensbeschreibungen, nie als Quelle für Code oder Werte.
 
+**Lesehinweise** (Stand der Durchsicht im Dezember 2026): Flug, Kampf,
+Missionsgenerator und Nachbesprechung liegen in C vor; Bewaffnungsbildschirm und
+Schlussauswahl nur im Listing (`lst/start_en_ada.lst`), die Datentabellen und
+Menütexte gar nicht. Etliche Namen der Rekonstruktion führen in die Irre. Die
+Pilotenakte trägt hintereinander Gebiet, Konfliktstufe, Missionsart,
+Gegnerqualität und Flugverhalten; im Flugprogramm heißt die Konfliktstufe
+`g_difficultyTier` (anderswo `isCampaignMission`), die Gegnerqualität
+`g_missionStatus`, und `g_startRange` ist die Fahrt. Die meisten Stellschrauben
+im Flug hängen an der **Gegnerqualität**, nicht an der Konfliktstufe.
+
 Original-Spieldateien (EXE, `*.3D3`, `*.PIC`, `*.SPR` usw.) gelangen **niemals** in
 dieses Repository, auch nicht in Tests, Werkzeuge oder Issues.
 
@@ -118,8 +128,10 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   so stark, dazu ein Warnton. Es gibt keinen Abrisszustand und keine Hysterese:
   Reicht die Fahrt wieder, endet das Drücken sofort und stetig. Das „senkrechte
   Absacken“ entsteht aus Durchsacken und stetigem Nickabfall. Nicken ist ein reines
-  Ratenkommando, langsam nur durch Nickabfall und Durchsacken schwach. Mit Fahrwerk
-  unten gibt es auf leichten Stufen in Bodennähe eine Abfanghilfe; Turbulenz hängt
+  Ratenkommando, langsam nur durch Nickabfall und Durchsacken schwach. Mit
+  eingefahrenem Fahrwerk gibt es auf leichten Stufen in Bodennähe eine
+  Abfanghilfe (M-008); der Schub läuft verzögert hoch, fällt aber sofort;
+  Turbulenz hängt
   von Stufe, Höhe, Fahrwerk und Schäden ab.
 - **Referenzstelle:** f19re `src/egflight.c`, `stepFlightModel` (Flugzustand des
   Spielerflugzeugs: Eck- und Abrissgeschwindigkeit, Nase-runter-Drücken unterhalb
@@ -225,7 +237,10 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
 - **Original:** Flugplätze sind keine echten Bahnen, sondern ein schmaler, langer
   Bereich um einen Mittelpunkt, alle in Nord-Süd-Richtung; auf der leichtesten
   Landestufe ist der Bereich größer. Flugzeugträger haben einen kürzeren Bereich auf
-  Deckhöhe; wer über das Deckende hinausrollt, stürzt ab.
+  Deckhöhe; wer über das Deckende hinausrollt, stürzt ab. Auf dem Träger
+  beginnt der Flug mit gesetzter Bremse: Bei Vollgas die Bremse lösen wirkt als
+  Katapult und gibt sofort Abhebefahrt. Wer auf Deckhöhe im Heckbereich und
+  ungefähr in Decksrichtung ankommt, wird wie von einem Fangseil gestoppt.
 - **Referenzstelle:** f19re `src/egframe.c` (Suche des nächsten Flugplatzes,
   Landekorridor, Startposition), `src/egflight.c` (Trägerstart).
 - **Unser Design:** `crates/f29-world/src/airfield.rs`. Bahnen aus der Gebietsdatei
@@ -275,8 +290,13 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   die Sinkrate für die Landestufe zu hoch, das Fahrwerk eingefahren oder die
   Querlage zu groß ist. Ein Faktor je Stufe: „Leicht“ verträgt die doppelte Sinkrate
   und Querlage von „realistisch“, bei „kein Absturz“ zerstört Aufsetzen im Korridor
-  nie, auch ohne Fahrwerk. Außerhalb eines Flugplatzes ist jede schnelle
-  Bodenberührung ein Absturz. Wer auf einem Platz zum Stehen kommt, hat gelandet;
+  nie, auch ohne Fahrwerk. Außerhalb eines Flugplatzes ist eine schnelle
+  Bodenberührung auf den beiden strengeren Stufen ein Absturz; bei „kein
+  Absturz“ nur mit vielen Treffern oder leerem Tank – ein heiles Flugzeug
+  übersteht sie dort, und wer ein Objekt rammt, wird nur hochgeworfen. Die
+  Radbremse wirkt auf strengeren Stufen schwächer. Wer nach einem Flug auf
+  einem eigenen Platz zum Stehen kommt, hat gelandet, und die Mission endet
+  kurz darauf;
   die Nachbesprechung bewertet das. Mit ausgefahrenem Fahrwerk zeigt das HUD die
   Sinkrate mit einer Marke für die höchste zulässige. Auf der leichtesten Stufe
   entfällt das Wackeln in Bodennähe (M-006).
@@ -304,7 +324,9 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     dem 3°-Gleitpfad zwei weiß, zwei rot. Testpilot `autopilot::Approach`.
 - **Abweichungen:** „Leicht“ lockert auf das Anderthalbfache statt das Doppelte –
   bei unseren schon großzügigen Werten wäre das Doppelte ein Aufprall. Bruch auch,
-  wenn das Bugrad zuerst aufsetzt.
+  wenn das Bugrad zuerst aufsetzt. Abseits einer Bahn ist Bodenberührung auch
+  bei „kein Absturz“ ein Absturz (unser Gelände hat Berge); die Radbremse hängt
+  nicht von der Stufe ab.
 - **Status:** umgesetzt.
 
 ### M-006 Turbulenz in Bodennähe
@@ -354,8 +376,10 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
 ### M-008 Bodenkollisions-Abfanghilfe (geplant)
 
 - **Original:** Auf leichten Schwierigkeitsstufen zieht das Original das Flugzeug in
-  sehr geringer Höhe selbsttätig hoch, sofern der Pilot nicht drückt, die Querlage
-  mäßig ist und die Fahrt über der Abrissgeschwindigkeit liegt.
+  sehr geringer Höhe selbsttätig hoch, sofern das Fahrwerk eingefahren ist, der
+  Pilot nicht drückt, die Querlage mäßig ist, die Fahrt über der
+  Abrissgeschwindigkeit liegt und die Kanone nicht feuert (Tiefangriffe bleiben
+  möglich). Beim Landen mit ausgefahrenem Fahrwerk greift sie also nicht ein.
 - **Referenzstelle:** f19re `src/egflight.c`, `stepFlightModel`.
 - **Unser Design:** noch nicht gebaut; vorgesehen als Teil des Flugverhaltens
   (M-036), gegen die Radarhöhe und mit Vorausschau auf das Gelände.
@@ -532,9 +556,9 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
 ### M-011 Einschlagdistanz und Schwierigkeitsfaktor
 
 - **Original:** Bomben zerstören ein Ziel, wenn der Einschlag näher liegt als ein
-  Abstand aus Wirkungswert (M-010) und Schwierigkeitsgrad – auf schweren Stufen
-  genauer. Flugkörper, die ihr Ziel erreichen, zerstören es mit einer
-  Wahrscheinlichkeit, die mit dem Wirkungswert steigt. Wer zu tief auslöst, wird
+  Abstand aus Wirkungswert (M-010) und Gegnerqualität – gegen bessere Gegner
+  genauer; ebenso schrumpft der Trefferradius der Kanone. Flugkörper, die ihr
+  Ziel erreichen, zerstören es mit einer Wahrscheinlichkeit, die mit dem Wirkungswert steigt. Wer zu tief auslöst, wird
   von den eigenen Splittern getroffen.
 - **Referenzstelle:** f19re `src_en/egcombat.c` (Einschlag von Bomben und
   Flugkörpern), `src_en/egtarget.c` (Bordkanone gegen Bodenziele).
@@ -544,7 +568,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   linear weniger bis null; gewürfelt wird nur der kritische Treffer. Raketen
   würfeln für jedes Ziel in ihrem Wirkradius (M-014). Splitter: „FRAG WARNING“.
 - **Abweichungen:** Schaden nach Abstand statt fester Grenze (Wunsch des Spielers).
-- **Status:** teilweise (es fehlen der Schwierigkeitsgrad als Faktor auf den
+- **Status:** teilweise (es fehlen die Gegnerqualität als Faktor auf den
   Wirkradius und der Splitterschaden am eigenen Flugzeug).
 
 ### M-012 Gehärtete Ziele: Spezialmunition und Toss-Bombing
@@ -756,12 +780,16 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
 
 - **Original:** Treffer und Splitter beschädigen Bordsysteme. Ein Raketentreffer
   setzt so viele zufällige Schadensmarken aus einer festen Liste von acht
-  Systemen, wie die Konfliktstufe plus eins vorgibt (auf schweren Stufen mehr),
-  und zählt einen Trefferzähler hoch. Mit ihm wachsend sinkt der Höchstschub,
-  zittert die Steuerung (in der Luft) und leckt Treibstoff; Raketenwarnung, Karte
-  und Störsender fallen aus; viele Treffer verstärken das Durchsacken beim
-  Strömungsabriss. Einen Lebensbalken gibt es nicht – verloren geht das Flugzeug
-  über die Folgen (Absturz, kein Treibstoff). Eine Anzeige zeigt die Schäden.
+  Plätzen, wie die Gegnerqualität plus eins vorgibt (gegen bessere Gegner mehr;
+  dieselbe Marke kann mehrfach fallen), und zählt einen Trefferzähler hoch. Mit
+  ihm wachsend sinkt der Höchstschub, zittert die Steuerung (in der Luft) und
+  leckt Treibstoff. Ohne Abstufung fallen aus: die Raketenwarnung, die
+  Navigation (Wegpunktmarke und Autopilot, M-018), Störsender samt Täuschziel
+  (M-021); der Waffenschacht klemmt offen und macht das Flugzeug dauerhaft
+  sichtbarer (M-020). Viele Treffer verstärken den Nickabfall beim
+  Strömungsabriss und machen jede Bodenberührung tödlich (M-042). Im
+  Übungsflug gibt es keinen Schaden. Einen Lebensbalken gibt es nicht –
+  verloren geht das Flugzeug über die Folgen (Absturz, kein Treibstoff). Eine Anzeige zeigt die Schäden.
 - **Referenzstelle:** f19re `src_en/egcombat.c` (Splitterschaden nach eigenem
   Bombeneinschlag und nach Flugkörpertreffern, `bombTarget`), `egflight.c`.
 - **Unser Design:** `f29_core::systems`: Triebwerk, Treibstoff, Hydraulik,
@@ -785,9 +813,11 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     Zustände über `Sim::set_condition`; `--no-damage` meldet nur (M-020).
 - **Abweichungen:** eigene Systemliste; feste Stufen statt mit dem Trefferzähler
   wachsender Wirkung; fest zwei Systeme je Rakete; mehr Schubverlust je Treffer
-  als im Original (Wunsch des Spielers); kein stärkeres Durchsacken.
+  als im Original (Wunsch des Spielers); kein stärkeres Durchsacken; ein
+  ausgefallener Schacht klemmt, wie er steht, statt immer offen; die
+  Navigation fällt nicht aus.
 - **Status:** teilweise (es fehlen der Splitterschaden eigener Bomben und die Zahl
-  der Systeme je Treffer nach Schwierigkeit).
+  der Systeme je Treffer nach Gegnerqualität).
 
 ### M-016 Bordkanone
 
@@ -864,20 +894,53 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   statt Rahmen nach Wirkungswert; Waffenart und Station auf einer Taste.
 - **Status:** umgesetzt.
 
+### M-018 Autopilot und Wegpunkte im Flug
+
+- **Original:** Eine Taste schaltet einen Autopiloten: Er hält die Höhe des
+  Einschaltens (nicht unter einer Mindesthöhe) und steuert mit begrenzter
+  Quer- und Nicklage den aktiven Wegpunkt an; eine Leuchte zeigt ihn. Jede
+  Knüppeleingabe schaltet ihn ab, ebenso ein Navigationsschaden (M-015) und
+  das Rammen eines Objekts. Die Route hat vier Punkte (Mitte des ersten
+  Abschnitts, Primärziel, Sekundärziel, Landeplatz); der aktive Punkt
+  springt weiter, sobald man nah genug ist („Wegpunkt gefunden“) bzw. ein
+  Auftrag erledigt ist. Im Flug lässt sich ein Wegpunkt wählen und auf der
+  Karte mit den Richtungstasten verschieben (Schrittweite nach Kartenstufe);
+  eine Taste stellt die Standardroute wieder her.
+- **Referenzstelle:** f19re `src/egflight.c` (`stepFlightModel`:
+  Autopilot), `src/egkeys.c` (Autopilot-Taste, Wegpunkt wählen und
+  verschieben, Standardroute), `src/egtacmap.c` (Wegpunkttafel).
+- **Unser Design:** Für den Spieler gibt es keinen Autopiloten; die
+  Testpiloten in `crates/f29-core/src/autopilot.rs` fliegen nur in Tests und
+  Demos. Die Route kommt fest vom Missionsgenerator (M-031) und schaltet
+  beim Erreichen weiter (M-032).
+- **Abweichungen:** kein Autopilot, Wegpunkte nicht verschiebbar.
+- **Status:** offen (nicht entschieden).
+
 ### M-020 Radar und Entdeckung (Stealth)
 
 - **Original:** Wie leicht der Gegner das Flugzeug entdeckt, hängt von dessen
   eigener Sichtbarkeit ab: einer Zahl, die jedes Bild aus Flughöhe (höher =
-  sichtbarer), Querlage, offenem Waffenschacht und eingeschaltetem Störsender
-  wächst. Jede Radarstellung bewertet das Flugzeug mit einem Wert, der mit der
-  Entfernung linear fällt, von der Geländeart unter dem Flugzeug abhängt (grobe
+  sichtbarer, bei besseren Gegnern steiler), Querlage, **Fahrt**, offenem
+  Waffenschacht (auch wenn er nach einem Schaden offen klemmt, M-015) und
+  eingeschaltetem Störsender wächst; Fahrwerk und Klappen zählen nicht. Jede
+  Radarstellung bewertet das Flugzeug mit einem Wert, der mit der
+  Entfernung linear fällt, mit der Leistung ihres Radartyps und der
+  Gegnerqualität wächst, von der Geländeart unter dem Flugzeug abhängt (grobe
   Maskierung über Kartenzellen, keine echte Sichtlinie: Die Zelle trägt eine von
   vier Stufen, mit der der Entfernungsteil der Bewertung malgenommen wird,
-  unabhängig von der Flughöhe; die unterste blendet das Radar ganz aus) und bei
-  Doppler-Radaren
-  vom Aspekt. Übersteigen Bewertung und Sichtbarkeit zusammen eine Schwelle,
-  steigt die Alarmstufe der Stellung; ab einer zweiten meldet sie das Flugzeug,
-  später schießt sie. Der Störsender erhöht die Sichtbarkeit, halbiert aber das
+  unabhängig von der Flughöhe; die unterste blendet das Radar ganz aus) und vom
+  Aspekt: Ein Impulsradar sieht das Flugzeug am besten von der Seite und am
+  schlechtesten von vorn oder hinten; beim Doppler-Radar ist es umgekehrt (quer
+  zur Stellung fliegt man in der Kerbe), und seine Bewertung wächst mit der
+  Fahrt. Steht das Flugzeug fast senkrecht über der Stellung (Höhenunterschied
+  groß gegen den Abstand), sieht sie nichts. Abgefragt werden die Stellungen
+  reihum in zufälligem Takt, auf höherer Konfliktstufe und nach frischem Alarm
+  öfter, alarmierte immer. Übersteigen Bewertung und Sichtbarkeit zusammen eine
+  Schwelle, steigt die Alarmstufe der Stellung, um einen mit Konfliktstufe und
+  Gegnerqualität wachsenden Schritt (sonst fällt sie stetig); ab etwa der Mitte
+  gibt es Großalarm (alle Stellungen bekommen eine Mindeststufe, der Ort wird
+  gemerkt), ab einer zweiten Schwelle meldet sie das Flugzeug, später schießt
+  sie. Der Störsender erhöht die Sichtbarkeit, halbiert aber das
   Anwachsen der Alarmstufe und lenkt radargelenkte Flugkörper ab. Das Cockpit
   zeigt Bewertung gegen Sichtbarkeit als zwei Balken und die Reichweite
   gegnerischer Radare.
@@ -941,7 +1004,11 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   Höhe), ohne Stufe, die ganz ausblendet; anders als unser optisches System
   braucht kein Radar eine Sichtlinie; eine feste Stufenleiter statt fein dosierter
   Alarmzuwächse; der Störsender bremst die Alarmstufe nicht, er wirkt nur auf
-  Sichtbarkeit und Raketen (M-021); eine Säule statt zwei Balken.
+  Sichtbarkeit und Raketen (M-021); eine Säule statt zwei Balken. Die Fahrt
+  zählt bei uns nicht zur Sichtbarkeit; Impulsradare sind richtungsunabhängig
+  statt querab am stärksten; keine tote Zone über der Stellung; die
+  Gegnerqualität verstärkt weder Radare noch den Höheneinfluss; kein Großalarm
+  mit Mindeststufe für alle Stellungen.
 - **Status:** umgesetzt.
 
 ### M-021 Boden-Luft-Bedrohungen
@@ -951,12 +1018,12 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   meldet sie „Radar ID“ und schießt bei den folgenden Bewertungen, wenn das
   Flugzeug in der Aufschaltreichweite ihres Typs ist, ihr Startplatz frei ist
   (eine Rakete je Stellung) und nicht zu viele fliegen (Grenze steigt mit der
-  Konfliktstufe); reine Radarstellungen ohne Werfer schießen nicht, Munition
+  Gegnerqualität); reine Radarstellungen ohne Werfer schießen nicht, Munition
   ist unbegrenzt. Jeder Typ hat Aufschaltreichweite, Höchstgeschwindigkeit,
   Drehrate, Lenkart (Infrarot oder Radar in mehreren Generationen) und eine
   Flugzeit etwa für die Aufschaltreichweite; die Langstreckenrakete startet
   fast senkrecht. Die Rakete verfolgt das Ziel rein in Kurs und Steigwinkel
-  (auf niedrigen Konfliktstufen träger), zielt um einen beim Annähern
+  (gegen schwächere Gegner träger), zielt um einen beim Annähern
   schrumpfenden Zuschlag darüber (Bogen), lenkt nur auf Ziele in einem
   Suchkegel (geprüft in der Peilung) und gibt auf, wenn das Ziel weit hinter
   ihr liegt. Weit weg (mehrere km) lenkt sie halbaktiv nur, solange ihre
@@ -968,16 +1035,21 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   hoch. Leuchte und Warnton melden eine nahe gelenkte Rakete. Düppel (gegen
   Radar) und Fackeln (gegen Infrarot) sind begrenzt, höchstens drei in der
   Luft (ein weiterer Wurf zählt nur den Vorrat herunter), leer „erschöpft“.
-  Ein Täuschkörper steht am Abwurfort und brennt einige Sekunden (auf höheren
-  Stufen kürzer); im Suchkegel einer Rakete passender Lenkart bricht er ohne
+  Ein Täuschkörper steht am Abwurfort und brennt einige Sekunden (gegen bessere
+  Gegner kürzer); im Suchkegel einer Rakete passender Lenkart bricht er ohne
   Würfeln ihre Aufschaltung – sie fliegt geradeaus und schaltet wieder auf,
   wenn er den Kegel verlässt und das Flugzeug noch darin liegt. Gegen moderne
   Radarlenkung wirkt er nur, wenn das Flugzeug ungefähr quer zur Rakete
-  fliegt (Doppler-Kerbe, mit der Konfliktstufe enger). Der Störsender
+  fliegt (Doppler-Kerbe, mit der Gegnerqualität enger). Eine ältere
+  Infrarot-Lenkart erfasst das Flugzeug nur ungefähr von hinten. Ein
+  **Täuschziel** mit eigenem Vorrat (dritter, viel länger wirkender
+  Täuschkörper) zieht, solange es steht, Raketen und Abfangjäger auf seinen
+  Ort; Raketentreffer schaden dem Flugzeug so lange nicht, und Stellungen
+  lösen keinen neuen Großalarm aus. Der Störsender
   (zeitgesteuert mit Vorrat, länger als ein Täuschkörper) erhöht die
   Sichtbarkeit fest und halbiert das Anwachsen der Alarmstufen (M-020);
   Radarraketen verlieren durch ihn die Aufschaltung außerhalb einer mit der
-  Konfliktstufe wachsenden Durchbrenn-Entfernung, ältere auf jede. Ein
+  Gegnerqualität wachsenden Durchbrenn-Entfernung, ältere auf jede. Ein
   Infrarotstörer wirkt entsprechend.
 - **Referenzstelle:** f19re `src_en/egcombat.c` (Flugkörper der Bedrohungen:
   `fireGroundThreat`, `updateThreatTargeting`, `samCanAcquireTarget`,
@@ -1092,9 +1164,10 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   Täuschkörper mit gewürfelter Resistenz je Typ statt Lenkart-Generationen
   und Doppler-Kerbe, beliebig viele in der Luft (viele opfern, um eine Rakete
   doch noch abzuschütteln). Störer ohne Vorrat, eine Durchbrenn-Entfernung für
-  alle; ECM bremst die Alarmstufen nicht (Aufwand ohne großen Nutzen). Die
-  Konfliktstufe wirkt nur über das Regelset (M-033) auf Zahl und Erlaubnis der
-  Starts, nicht auf Drehrate, Brenndauer oder Durchbrenn-Entfernung.
+  alle; ECM bremst die Alarmstufen nicht (Aufwand ohne großen Nutzen). Kein
+  Täuschziel, keine nur von hinten erfassende Infrarot-Lenkart. Die Zahl
+  gleichzeitiger Raketen regelt das Regelset (M-033) statt der Gegnerqualität;
+  diese wirkt nicht auf Drehrate, Brenndauer oder Durchbrenn-Entfernung.
   Raketenwarnung ab dem Start, nicht erst in der Nähe.
 - **Status:** umgesetzt.
 
@@ -1111,7 +1184,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   Höchstfahrt, Reichweite (zugleich Flugdauer), Wendigkeit (Querlage,
   Rollrate), Radar und Bewaffnung. Bei frischem Alarm fängt der Jäger ab (zum
   gemerkten Ort, in der Höhe des Flugzeugs); nah dran wählt er sein Manöver
-  aus einer Tabelle nach Aggressivität (aus Konfliktstufe und Nummer des
+  aus einer Tabelle nach Aggressivität (aus Gegnerqualität und Nummer des
   Jägers, drei Stufen), Lage des Flugzeugs vor ihm und Kurswinkel zueinander
   (je acht Sektoren): Kurve bestimmter Stärke, Hochziehen mit pendelnder
   Querlage oder Abschwung, nicht unter eine Mindesthöhe. Weiter weg kurvt er
@@ -1127,14 +1200,17 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   AA-7; Infrarot oder Radar, auch „modern“; in derselben Liste) startet er
   ohne Vorrat im Takt seines Radars, wenn es das Flugzeug erfasst hat, dieses
   ungefähr vor der Nase, in Erfassungsreichweite und nicht zu nah ist (die
-  Mindestentfernung sinkt mit der Konfliktstufe), sein Raketenplatz frei ist
+  Mindestentfernung sinkt mit der Gegnerqualität), sein Raketenplatz frei ist
   (eine je Jäger) und nicht zu viele Bedrohungen laufen („<Rakete> abgefeuert
   von <Typ>“). Sie lenkt wie eine SAM: weit weg nur, solange sein Radar das
   Flugzeug hält. Sehr nah und fast genau voraus (Kurs und Nicklage eng), bei
   schon länger laufendem Alarm, schießt er mit der Kanone in kurzen
   Abständen; kommt ihm eine Rakete nah, fliegt er eine harte Kurve zur Seite.
   Getroffen zieht er eine Rauchspur, stürzt ab und zählt als Abschuss; die
-  Konfliktstufe macht die Jäger aggressiver, zahlreicher und schneller.
+  Gegnerqualität macht die Jäger aggressiver und lässt mehr zugleich
+  angreifen (die übrigen kreisen). Patrouillen und Missionsziele in der Luft
+  setzt schon der Generator (M-031); am nächsten Platz erscheint zudem
+  harmloser Flugverkehr (abgestellte und startende Flugzeuge).
   Sidewinder und AMRAAM tragen dieselben Schächte wie alles andere und stehen
   in derselben Raketentabelle; die AMRAAM erfasst deutlich weiter, die
   Sidewinder ist deutlich wendiger. Das Cockpit zeigt die stärkste
@@ -1244,10 +1320,10 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   dem Stealth-Level ist Kontakt, eine Sichtkontakt-Meldung gibt es nicht, der
   Störsender schwächt es nicht (er macht nur sichtbarer, M-020). Das Können
   wird je Jäger gewürfelt und regelt Feuerstoß, Täuschkörper und
-  Startentfernung statt des Manövers; die Konfliktstufe wirkt nur über das
-  Regelset (Zahl in der Luft, Mindestentfernung, Feuererlaubnis), nicht auf
-  Aggressivität und Fahrt. Die Kanone feuert, solange er verfolgt, ohne
-  Bedingung an die Dauer des Alarms. Kein Radarwarner mit Richtung der
+  Startentfernung statt des Manövers; Zahl in der Luft, Mindestentfernung und
+  Feuererlaubnis regelt das Regelset statt der Gegnerqualität. Keine
+  Patrouillen vor dem ersten Alarm, kein Flugverkehr an den Plätzen. Die
+  Kanone feuert, solange er verfolgt, ohne Bedingung an die Dauer des Alarms. Kein Radarwarner mit Richtung der
   Bedrohung (Entscheidung des Spielers).
 - **Status:** umgesetzt.
 
@@ -1273,10 +1349,20 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   mehreren Detailstufen. Das Grobraster ist in allen Gebieten gleich fein,
   16 × 16 Zellen von gut 30 km. Der Generator nimmt Primär- und Sekundärziel aus der
   Liste oder als Zufallspunkt auf Land, der zum nächsten Geländemerkmal rutscht,
-  nicht zu weit auseinander, und eine eigene Basis nahe den Zielen (etwas
-  Zufall, Vorrang für Träger); liegt die Gesamtstrecke außerhalb eines Bands,
-  wird neu gewürfelt (begrenzt oft). Den Missionstyp regelt eine Tabelle nach
-  Zielklasse, Gebiet und Kampagnenstufe; ein Gebiet hat zusätzlich feste
+  nicht zu weit auseinander, und je Ziel eine eigene Basis in dessen Nähe (etwas
+  Zufall, Vorrang für Träger): Die Basis des Primärziels ist der Startplatz,
+  die des Sekundärziels der Landeplatz – oft, aber nicht immer derselbe.
+  Primärziel wird das Ziel, das weiter von seiner Basis liegt. Liegt die
+  Gesamtstrecke außerhalb eines Bands, wird neu gewürfelt, wobei sich das Band
+  mit jedem Versuch weitet (begrenzt oft). Das Sekundärziel ist nie ein
+  Flugzeug und hat nie eine Frist. Die Gegnerqualität wirkt schon hier:
+  Bodeneinheiten werden entlang einer Typenkette zufällig auf- oder
+  abgewertet (bessere Gegner und höhere Konfliktstufe: eher stärker),
+  entbehrliche Stellungen entfallen bei schwachen Gegnern öfter, und
+  Luftpatrouillen stehen von Beginn an in der Nähe des ersten Routenstücks,
+  bei besseren Gegnern näher. Jeder feindliche Platz bekommt eine kleine,
+  zufällige Zahl Jäger je Typ, in späteren Gebieten mehr. Den Missionstyp regelt eine Tabelle nach
+  Zielklasse, Gebiet und Konfliktstufe; ein Gebiet hat zusätzlich feste
   Missionen. **Namen:** Jedes Objekt verweist auf zwei Einträge einer
   Namensliste des Gebiets, meist Ort und Art der Anlage, zusammengesetzt und
   bei Überlänge gekürzt. So heißt es in den Meldungen im Flug (eine Stellung
@@ -1355,7 +1441,10 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     Wegpunkt im Flugplan, auf ihrer Karte das 100-km-Gitter mit den
     Buchstaben (eingezoomt unter 60 km halber Breite auch die 10-km-Felder),
     auf der MSN-Seite das eigene Planquadrat neben dem Gebiet.
-- **Abweichungen:** vorerst nur das Testgebiet; feste Startbasis, kein Träger;
+- **Abweichungen:** vorerst nur das Testgebiet; feste Startbasis, die auch
+  Landeplatz der Route ist, kein Träger; Primärziel ist das nähere statt des
+  weiter entfernten Ziels; die Gegnerqualität ändert weder Bodeneinheiten
+  noch Stellungen, Patrouillen stehen nicht bereit (M-022);
   Namen aus Art und Ort im Objekt selbst statt einer Namensliste je Gebiet,
   kein eigener Beschreibungsabsatz je Auftrag; Ziele
   nur aus der Objektliste; das Band gilt für den Abstand zur Basis, nicht für
@@ -1388,25 +1477,30 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     gewähltem Bodenziel zeigt die Zielanzeige ihr Bild; der Auslöser macht „Bild
     n“ (kurze Verschlusszeit, Klickton, ohne Vorratsgrenze). Es zählt am
     stehenden Aufklärungsziel, wenn eine Summe aus Kursabweichung, Abweichung des
-    Blickwinkels nach unten und Entfernung unter einer mit der Konfliktstufe
+    Blickwinkels nach unten und Entfernung unter einer mit der Gegnerqualität
     engeren Grenze liegt (nah heran, Nase genau darauf): „Ziel fotografiert“ im
     Protokoll. Ohne gewähltes Ziel findet sie ein Objekt, wo ihr Blick auftrifft.
-  - **Ausgang:** gelandet (eigener Platz), ausgestiegen (misslingt bei hoher
-    Fahrt oder starker Neigung) oder tot; dann zählt das Gebiet darunter:
+  - **Ausgang:** gelandet (eigener Platz), ausgestiegen (ob der Ausstieg
+    gelingt, wird gewürfelt; das Risiko wächst mit Fahrt, Quer- und
+    Längsneigung) oder tot; dann zählt das Gebiet darunter:
     Ausstieg über Feindesland heißt Gefangenschaft, Landen in neutralem Gebiet
     „internationaler Zwischenfall“.
   - **Wertung:** Das Protokoll (Zerstörungen mit Zielart, Abschüsse, Wegpunkte,
     Entdeckung durch Radar bzw. Sicht, Ausstieg, Landung) wird der Reihe nach
-    nach Tabellen je Kampagnenstufe bewertet: am meisten fürs Primärziel
+    nach Tabellen je Konfliktstufe bewertet: am meisten fürs Primärziel
     (zerstört, fotografiert, beliefert), weniger fürs Sekundärziel, nachträglich
     mehr, wenn auch das Primärziel fällt. Sonst nach Art: bewaffnete
     Militäreinheiten und Flugzeuge positiv (Jäger, Transporter, Hubschrauber
     verschieden), eigene Einheiten, Ziele im eigenen Gebiet und zivile negativ,
-    unbewaffnete je nach Stufe gar nicht oder als unerlaubter Angriff. Jede
+    unbewaffnete je nach Stufe gar nicht oder als unerlaubter Angriff; im
+    Kalten Krieg zählen nur Abschüsse von Flugzeugen, die selbst angegriffen
+    haben, alle anderen sind unerlaubt. Die Nachbesprechung nennt im Kalten
+    Krieg zivile und unerlaubte militärische Ziele als Regelverstöße, im
+    begrenzten Krieg nur zivile; Beschuss eigener Kräfte eigens. Jede
     Identifizierung kostet; wer genau den Entdecker später zerstört, bekommt den
     Abzug zurück. Wegpunkte außerhalb des eigenen Gebiets bringen Kleinstpunkte
-    (je nach Stufe jeder oder nur ein Teil). Ein negativer Zwischenstand wird bei
-    Landung bzw. Ausstieg null. Faktoren: Gebiet, Missionsart, Schwierigkeit,
+    (im Kalten Krieg jeder, im begrenzten nur ein Teil, im offenen keiner). Ein
+    negativer Zwischenstand wird bei Landung bzw. Ausstieg null. Faktoren: Gebiet, Missionsart, Schwierigkeit,
     Konfliktlage, nach einem Ausstieg der Ausgang (gerettet, gefangen,
     Zwischenfall); lange Flüge zählen in Zeitstufen leicht mehr.
   - **Nachbesprechung:** ein Bild zum Ausgang, dann die Karte mit dem Flugweg,
@@ -1489,22 +1583,31 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
 - **Abweichungen:** nur Angriff und Aufklärung (Flugzeuge als Missionsziele
   später, M-036); die Tageszeit wählt nicht der Generator; der Vorschlag hat
   keine Luft-Luft-Rakete mittlerer Reichweite und keinen Zufall; die Kamera
-  prüft feste Grenzen (Entfernung, Bildkreis) statt einer mit der Konfliktstufe
+  prüft feste Grenzen (Entfernung, Bildkreis) statt einer mit der Gegnerqualität
   engeren Summe und nur am gewählten, optisch entdeckten Ziel; Ausgangsfaktor
   für jeden Ausgang; keine Faktoren für Gebiet und Missionsart (es gibt je nur
   eines), die Schwierigkeit über Gegnerqualität und Flugverhalten; keine eigenen
-  Einheiten; Abschüsse nur von MiG-21 und MiG-29; keine Karte mit dem Flugweg
-  in der Nachbesprechung (Wunsch des Spielers).
+  Einheiten; Abschüsse nur von MiG-21 und MiG-29, im Kalten Krieg erlaubt gegen
+  jeden Jäger mit Radarkontakt statt nur gegen Angreifer; Wegpunkte zählen in
+  jedem Regelset; der Ausstieg hat feste Grenzen statt eines Würfelwurfs;
+  keine Karte mit dem Flugweg in der Nachbesprechung (Wunsch des Spielers).
 - **Status:** teilweise (es fehlen Bilder zum Ausgang; Beförderung und Orden:
   M-030).
 
 ### M-033 Regelsets (Konfliktlage)
 
 - **Original:** Die Konfliktstufe der Mission – von kaltem bis offenem Krieg –
-  bestimmt an vielen Stellen, wie gefährlich der Gegner ist (gleichzeitige
-  Bedrohungen, Mindestentfernung der Jägerraketen, Aggressivität, Anstieg der
-  Alarmstufen) und wie die Mission bewertet wird.
-- **Referenzstelle:** keine.
+  bestimmt, welche Zielarten der Generator wählt (M-031), wie oft Stellungen
+  abgefragt werden und wie schnell ihre Alarmstufe steigt (M-020), ob das
+  Cockpit zivile Ziele kennzeichnet (M-010), die Einsatzregeln im Briefing und
+  die Wertung (M-032). Wie gefährlich der Gegner im Flug sonst ist
+  (gleichzeitige Bedrohungen, Mindestentfernung der Jägerraketen,
+  Aggressivität, Schäden je Treffer, Täuschkörper, Trefferradien), hängt an
+  der **Gegnerqualität** (M-036); in Alarmanstieg und Mindeststufe wirken
+  beide zusammen.
+- **Referenzstelle:** f19re `src/egframe.c` (Übernahme der Stufen aus der
+  Pilotenakte), `src/egcombat.c`, `src/egtarget.c` (Verwendung),
+  `src_start/stgen.c`, `src_end/enbrief.c`.
 - **Unser Design:** `f29_core::rules` (`Conflict`, `Rules`), je Mission eines
   (`--rules cold|limited|war`, Menü „Auftrag“, im Replay); Standard ist der
   offene Krieg.
@@ -1528,8 +1631,11 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   - **Gebiet** unter dem Flugzeug aus dem Raster (M-031); die MSN-Seite zeigt
     Regelset und FRIENDLY/NEUTRAL/HOSTILE, das Briefing das Regelset mit seinen
     Einschränkungen. Das Können der Jäger regelt die Gegnerqualität (M-036).
-- **Abweichungen:** Aggressivität und Anstieg der Alarmstufen hängen nicht vom
-  Regelset ab (feste Stufenleiter, M-020).
+- **Abweichungen:** Der Anstieg der Alarmstufen hängt nicht vom Regelset ab
+  (feste Stufenleiter, M-020). Gleichzeitige Raketen, Jäger in der Luft und
+  die Mindestentfernung der Jägerraketen regelt bei uns das Regelset, im
+  Original die Gegnerqualität; „nur über feindlichem Gebiet feuern“ ist
+  eigener Entwurf.
 - **Status:** umgesetzt.
 
 ### M-034 Zeitraffer
@@ -1675,18 +1781,32 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   3. **Auftrag:** die aktuelle Wahl annehmen oder der Reihe nach in je einer
      Liste ändern (kostenlos): Gebiet (vier), Konfliktstufe (drei), Missionsart
      (Luft-Luft, Angriff, Übung), Gegnerqualität (vier Stufen), Flugverhalten
-     (kein Absturz, leichte oder realistische Landungen).
+     (kein Absturz, leichte oder realistische Landungen). Eine kleine
+     **Risikoanzeige** summiert die Beiträge aller fünf Einstellungen und
+     ändert sich schon beim Bewegen der Auswahl. Im **Übungsflug** gibt es
+     keinen Schaden (M-015); Tasten rüsten im Flug nach, reparieren und
+     betanken, schalten die Nacht um und versetzen das Flugzeug. Ein neuer
+     Pilot beginnt mit der höchsten Konfliktstufe, den schwächsten Gegnern
+     und dem leichtesten Flugverhalten.
   4. **Lagebesprechung:** Gebietskarte mit Start, Primär-, Sekundärziel und
      Landeplatz; Menü mit Zieltexten (je Auftrag eine Seite mit Ziel, Ort,
      Gitterkoordinate, ggf. Frist), Radarstellungen (Kreise, durchgezogen
      Doppler, gepunktet Puls), Raketenreichweiten, Flugplätzen, Flugplan,
      besonderen Ereignissen und „Raum verlassen“. Die Mission entsteht beim
-     ersten Betreten.
+     ersten Betreten. **Geheimdienstmeldungen:** Einige zufällige
+     Stellungen (nie die Ziele) tragen eine Zuverlässigkeitsstufe, die das
+     Briefing nennt; eine Stufe ist eine Falschmeldung (die Stellung gibt
+     es nicht), bei den anderen beiden entscheidet erst der Start, ob sie
+     wirklich steht – bei der unsichereren meist nicht.
   5. **Bewaffnung:** Waffe einem Schacht zuweisen auf einem Bild der Unterseite
      mit den vier Stationen und je einem Waffensymbol, dazu benötigter gegen
      mitgeführten Treibstoff (geschätzt allein aus der Routenlänge, im Briefing
      „Fuel Estimate“). Vorschlag: je ein Schacht für Primär- und Sekundärziel,
      ab einer bestimmten Länge Zusatztreibstoff in einem der anderen.
+     Beim ersten Bewaffnen einer Sitzung sind zufällig einige wenige
+     Waffenarten **nicht lieferbar**, je mit einer zufälligen Begründung;
+     was der Vorschlag schon trägt, bleibt lieferbar. Einschränkungen, was
+     in welchen Schacht passt, gibt es nicht.
   6. **Schlussauswahl:** neue Mission, Lagebesprechung, Bewaffnung, Start.
      „Neue Mission“ kostet nichts (gilt nur als „unpatriotisch“) – so lässt sich
      eine ungünstige Mission (weite Strecke, Kamera belegt einen Schacht)
@@ -1706,9 +1826,13 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   Auftragswahl, Auswahllisten, Lagekarte), `src_start/stpinp.c`
   (Dienstplandatei, Namenseingabe), `src_start/stmap.c` (Auswahl mit zweiter
   Taste), `src_end/enmain.c` (Ablauf der Nachbesprechung, Status), `src_start/stutil.c` (`printMission`,
-  Briefingtext; `drawStoreIcons`, Bewaffnung). Bewaffnung und Schlussauswahl
-  sind in der Rekonstruktion leer, die Menütexte liegen nur in den Spieldaten;
-  diese Teile nach dem Handbuch (gamesdatabase.org, „F-19 Stealth Fighter“).
+  Briefingtext; `drawStoreIcons`, Bewaffnung), `src_start/stmap.c`
+  (`drawRiskPanel`), `src_start/stgen.c` (`exportWorldToComm`:
+  Geheimdienstmeldungen auflösen), `src/egkeys.c` (Übungsflug). Bewaffnung
+  (`sub_1CE56`) und Schlussauswahl (`sub_1CBD8`) liegen nicht in C vor, nur
+  im Listing `lst/start_en_ada.lst`; die Menütexte liegen nur in den
+  Spieldaten, diese Teile nach dem Handbuch (gamesdatabase.org, „F-19
+  Stealth Fighter“).
 - **Unser Design:** Ablauf eins zu eins (`f29-app/src/menu.rs`); `--fly`,
   `--start` oder `--screenshot` überspringen die Menüs. Mit Menü ist die erste
   Mission zufällig, sonst fest (`--seed` gilt immer); im Menü steht die
@@ -1825,7 +1949,8 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   zusammen (die Auswahl hat höchstens vier Zeilen), Raketenreichweiten stehen
   im Text statt als eigene Kreise; Richtung und Entfernung zusätzlich zu den
   Planquadraten (M-031), keine Fristen und
-  besonderen Ereignisse; Mausbedienung der Menüs und der Karte (zoom- und
+  besonderen Ereignisse; keine Risikoanzeige, keine Geheimdienstmeldungen,
+  alle Waffen immer lieferbar, kein Übungsflug; Mausbedienung der Menüs und der Karte (zoom- und
   verschiebbar) ist unsere Ergänzung; die Erkennung ist ein Platzhalter;
   „leicht“ lockert die Landegrenzen weniger als das Original, weil unsere
   schon großzügig sind (mehr wäre ein Aufprall). Dienstplan: Rückfrage vor
