@@ -93,7 +93,10 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     später ab. Ein Staudruckwiderstand des Triebwerks im Leerlauf lässt Gas
     wegnehmen deutlich bremsen.
   - **Steuerung:** Fly-by-Wire mit Ratenkommando, g-Begrenzer, Turn-Koordination und
-    Gierdämpfer, bewusst **ohne** Anstellwinkelbegrenzer (M-004). Ein losgelassener
+    Gierdämpfer. Voller Zug führt nur bis knapp unter den Abrisswinkel (0,30
+    von 0,32 rad): Nahe der Grenze folgt die Nase der Bahn, statt ihr
+    davonzudrehen, sonst risse Abfangen aus dem Sturzflug ab, obwohl die Fahrt
+    reicht. Der gewollte Abriss hängt an der Fahrt (M-004). Ein losgelassener
     Knüppel hält die Lage der Nase; für den Horizontalflug muss sie um den
     Anstellwinkel über dem Horizont stehen, maßgeblich für die Bahn ist der Flight
     Path Marker.
@@ -102,8 +105,8 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     (k = 0,15), +7/−2,5 g, Rollrate 2,6 rad/s (≈ 150°/s). Damit: Abrissfahrt auf
     Meereshöhe mit vollen Tanks ≈ 64 m/s (125 kt); Schub/Gewicht ≈ 0,52, begrenztes
     Steigvermögen, ein steiler Steigflug endet im Abriss; 7 g erst ab ≈ 170 m/s,
-    darunter reißt voller Zug vorher ab; nach 8 s am g-Begrenzer ab 450 kt bleiben
-    ≈ 307 kt; in 3000 m bringen 10 s Vollgas ab 200 m/s +22 m/s, Leerlauf −31 m/s;
+    darunter fliegt voller Zug an der Auftriebsgrenze; nach 8 s am g-Begrenzer ab
+    450 kt bleiben ≈ 312 kt; in 3000 m bringen 10 s Vollgas ab 200 m/s +22 m/s, Leerlauf −31 m/s;
     Höchstfahrt in Bodennähe ≈ Mach 0,96, in 3000 m knapp Überschall (≈ Mach 1,02):
     bewusst kein Widerstandsanstieg nahe Mach 1 (Entscheidung des Spielers).
 - **Abweichungen:** Kräftemodell statt des Fahrt-und-Lage-Modells des Originals
@@ -191,10 +194,11 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     Meereshöhe). Höhenverlust (loslassen, dann halber Zug): horizontal verzögert
     ≈ 160 ft (Klappen ≈ 60), aus 40°-Steigflug ≈ 540 ft (≈ 290), 60°-Kurve bei
     250 kt voll gezogen keiner. Voller Zug ab 185 kt reißt in der 70°-Kurve nach
-    1,6 s ab (Klappen 1,9 s), waagerecht nach 3,3 s. 30 s bei 1,2 × Vs mit
+    1,6 s ab (Klappen 1,9 s), waagerecht nach 8,7 s; Abfangen aus 45° Sturz bei
+    300 kt voll gezogen: kein Abriss, ≈ 910 ft. 30 s bei 1,2 × Vs mit
     gehaltener Nase: −330 ft, mit Klappen ±0. Start voll gezogen: bei 15°
-    losgelassen kein Abriss; gehalten Abriss in ≈ 80 ft, größte Höhe ≈ 660 ft,
-    mit Klappen ≈ 1630 ft.
+    losgelassen kein Abriss; gehalten Abriss in ≈ 340 ft, größte Höhe ≈ 700 ft,
+    mit Klappen ≈ 1580 ft.
 - **Abweichungen:** Kräftephysik; Rollen allein zieht keine g-Last (Querlage ohne
   Ziehen ergibt eine sinkende Kurve – die selbsttätige Last des Originals passte
   nicht zur Kräftephysik, Spielerentscheidung); Kurven und Ziehen kosten dank
@@ -387,7 +391,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   ≈ 86 %, unter Last zählt die ohne Klappen (M-004); `flap_cd` – Geradeausflug
   kostet etwas Fahrt; `flap_induced_factor` 0,6 auf den induzierten Widerstand –
   harte Kurven kosten weniger Fahrt (8 s am g-Begrenzer ab 450 kt: 336 statt
-  307 kt; er gilt auch für den Lastwiderstand); `flap_stall_relief` 0,3 – Abriss und Durchsacken milder, aber nicht
+  312 kt; er gilt auch für den Lastwiderstand); `flap_stall_relief` 0,3 – Abriss und Durchsacken milder, aber nicht
   harmlos (M-004). Für Langsamflug und Landung sind Klappen das Schlüsselelement.
   Sie halbieren die Turbulenz (M-006); auf die Sichtbarkeit für Radare wirken sie
   nicht (M-020).

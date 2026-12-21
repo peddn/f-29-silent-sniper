@@ -69,6 +69,14 @@ pub fn report() -> Vec<Metric> {
     ] {
         out.push(m(id, label, units::m_to_ft(stall_height_loss(kind, flaps)), "ft"));
     }
+    let (pull_stall, pull_loss) = dive_pullout();
+    out.push(m(
+        "pullout_stall",
+        "Abfangen aus 45°-Sturz bei 300 kt, voll gezogen: Abrissstärke",
+        pull_stall,
+        "",
+    ));
+    out.push(m("pullout_loss", "… Höhenverlust", units::m_to_ft(pull_loss), "ft"));
     out.push(m(
         "stall_time_turn",
         "Zeit bis Abriss: 70°-Kurve, 185 kt, voll gezogen",
@@ -219,6 +227,26 @@ fn stall_height_loss(entry: StallEntry, with_flaps: bool) -> f64 {
         flight::step(spec, &mut st, &ControlFrame::from_analog(stick, aileron, 0.0, thr, f), DVec3::ZERO, DT);
     }
     if phase == 0 { 0.0 } else { h_stall - h_min }
+}
+
+/// Abfangen aus 45° Sturz bei 300 kt mit vollem Zug bis zum Wieder-Steigen:
+/// (größte Abrissstärke, Höhenverlust m).
+fn dive_pullout() -> (f64, f64) {
+    let spec = &F29_SPEC;
+    let v = units::kt_to_mps(300.0);
+    let mut st = trimmed(spec, v, 0.0, 0.7);
+    st.attitude = DQuat::from_euler(0.0, -45.0_f64.to_radians(), 0.0);
+    st.velocity = st.attitude.rotate(DVec3::new(v, 0.0, 0.0));
+    let (h0, mut h_min, mut stall) = (st.altitude(), f64::MAX, 0.0_f64);
+    for _ in 0..ticks(30.0) {
+        flight::step(spec, &mut st, &ControlFrame::from_analog(1.0, 0.0, 0.0, 0.7, 0), DVec3::ZERO, DT);
+        stall = stall.max(st.stall);
+        h_min = h_min.min(st.altitude());
+        if st.velocity.z < 0.0 {
+            break;
+        }
+    }
+    (stall, h0 - h_min)
 }
 
 /// Zeit (s) bis zum merklichen Abriss bei vollem Zug in Querlage `bank` (rad),

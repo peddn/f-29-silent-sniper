@@ -117,7 +117,8 @@ pub struct AircraftSpec {
     /// Negatives Lastvielfaches (Betrag), das die Steuerung zulässt.
     pub g_limit_neg: f64,
     /// Anstellwinkel, ab dem die Abrisswarnung kommt (muss unter `alpha_stall_rad` liegen).
-    /// Es gibt bewusst **keinen** Anstellwinkelbegrenzer: Wer zu hart zieht, reißt ab.
+    /// Voller Zug führt bis knapp darüber (`flight::PULL_ALPHA_LIMIT_RAD`); wer zu
+    /// hart zieht, reißt über die Fahrt ab.
     pub alpha_warning_rad: f64,
     // --- Strömungsabriss (Stärke 0..1 aus dem Fahrtdefizit unter der
     // Abrissfahrt bei angeforderter g-Last) ---
