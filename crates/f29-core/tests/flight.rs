@@ -114,21 +114,26 @@ fn g_limiter_caps_load_factor() {
 }
 
 #[test]
-fn hard_pull_stalls_sinks_and_recovers_when_released() {
-    // 250 kt in 5000 m: voll ziehen überschreitet den Abrisswinkel schnell.
+fn hard_pull_stalls_when_speed_runs_out_and_recovers_when_released() {
+    // 250 kt in 5000 m: Voller Zug führt an den Abrisswinkel, aber nicht
+    // darüber – es reißt erst ab, wenn die Fahrt im Hochziehen verbraucht ist.
     let mut sim = high_sim(5_000.0, 130.0, 0.7);
     let mut stalled_at = None;
-    for t in 0..ticks(6.0) {
+    for t in 0..ticks(20.0) {
         sim.step(ControlFrame::from_analog(1.0, 0.0, 0.0, 0.7, 0));
-        if sim.aircraft().is_stalled() && stalled_at.is_none() {
+        if sim.aircraft().is_stalled() {
             stalled_at = Some(t);
+            break;
         }
+        let alpha = sim.aero().wing_alpha;
+        assert!(
+            alpha < sim.spec().alpha_stall_rad,
+            "Anstellwinkel {:.1}° über der Grenze",
+            alpha.to_degrees()
+        );
     }
-    let stalled_at = stalled_at.expect("kein Strömungsabriss trotz vollem Ziehen");
-    assert!(stalled_at < ticks(3.0), "Abriss erst nach {stalled_at} Ticks");
-
-    // Über dem Abrisswinkel trägt der Flügel kein Lastvielfaches nahe der Grenze.
-    assert!(sim.flight_data().load_factor < 3.5);
+    let stalled_at = stalled_at.expect("kein Strömungsabriss trotz gehaltenem vollem Zug");
+    assert!(stalled_at > ticks(1.5), "Abriss schon nach {stalled_at} Ticks");
 
     // Loslassen: Der Abriss endet von selbst und schnell.
     let mut recovered = false;

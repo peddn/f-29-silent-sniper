@@ -44,6 +44,17 @@ impl Sim {
             let grid = self.grid_square(t.north, t.east);
             lines.push(format!("    GRID {grid}, {dist} KM FROM {}, BEARING {deg:03}", self.route[0].name));
         }
+        if lines.is_empty() {
+            // Ein Gebiet ohne missionsfähige Ziele (etwa ein halbfertiges aus
+            // dem Editor) soll nicht mit einer leeren Seite verwirren.
+            let (lo, hi) = (km(crate::mission::MIN_RANGE_M), km(crate::mission::MAX_RANGE_M));
+            lines.push("NO MISSION TARGETS".into());
+            lines.push(format!(
+                "    {} HAS NO TARGET {lo}-{hi} KM",
+                self.config().theater.name.to_uppercase()
+            ));
+            lines.push(format!("    FROM {}", self.route[0].name));
+        }
         if self.mission.has_recon() {
             lines.push(String::new());
             lines.push("CAMERA REQUIRED IN ONE BAY".into());
@@ -163,6 +174,18 @@ impl Sim {
 mod tests {
     use crate::rules::Conflict;
     use crate::{Sim, SimConfig};
+
+    /// Ein Gebiet ohne Ziele sagt das im Briefing, statt die Seite leer zu lassen.
+    #[test]
+    fn briefing_says_when_the_theater_has_no_targets() {
+        let mut c = SimConfig::new(1);
+        let mut t = (*c.theater).clone();
+        t.objects.clear();
+        c.theater = std::sync::Arc::new(t);
+        let lines = Sim::new(c).briefing_targets();
+        assert_eq!(lines[0], "NO MISSION TARGETS");
+        assert!(lines[1].contains("80-220 KM"), "{lines:?}");
+    }
 
     /// Das Briefing nennt beide Aufträge, die Strecke und im Kalten Krieg
     /// Kamera und Einsatzregeln.

@@ -7,8 +7,8 @@
 //! Ruderderivative zu modellieren, folgen die Drehraten einem kommandierten
 //! Wert mit einer Zeitkonstante erster Ordnung. Die Flugsteuerung enthält
 //! Ratenhaltung (Knüppel neutral = Lage bleibt), Turn-Koordination,
-//! Gierdämpfer und einen g-Begrenzer – aber bewusst **keinen**
-//! Anstellwinkelbegrenzer.
+//! Gierdämpfer und einen g-Begrenzer; voller Zug führt nur bis knapp unter
+//! den Abrisswinkel.
 //!
 //! **Strömungsabriss** ist eine stetige Größe 0..1, kein Schaltzustand. Sie
 //! folgt dem Fahrtdefizit gegenüber der Abrissgeschwindigkeit
@@ -173,6 +173,11 @@ const STALL_DIVE_CONE: f64 = 0.2;
 /// Nickabfall bei vollem Abriss zusätzlich zu `stall_pitch_break`, als
 /// Vielfaches der Nickrate, die die Ruder gerade aufbringen.
 const STALL_PULL_MARGIN: f64 = 3.0;
+/// Anstellwinkel, an den voller Zug das Flugzeug höchstens führt: knapp unter
+/// dem Abrisswinkel, über der Abrisswarnung.
+const PULL_ALPHA_LIMIT_RAD: f64 = 0.30;
+/// Wie zügig die Nase diesen Anstellwinkel anfährt (1/s).
+const PULL_ALPHA_GAIN: f64 = 2.0;
 /// Anstellwinkel über dem Abrisswinkel (rad), bei dem der Abriss voll ist.
 const STALL_ALPHA_FULL: f64 = 0.2;
 /// Abrissstärke, ab der ein Abriss als „merklich“ gilt (Anzeige, Tests).
@@ -431,6 +436,14 @@ fn fbw_rate_command(spec: &AircraftSpec, s: &AircraftState, aero: &AeroData, c: 
         let q_max = (spec.g_limit_pos - ctheta * cphi) * G0 / v;
         let q_min = (-spec.g_limit_neg - ctheta * cphi) * G0 / v;
         q_cmd = q_cmd.clamp(q_min, q_max);
+        // Ziehen nur so schnell, wie der Flügel die Bahn krümmen kann: Nahe
+        // dem Abrisswinkel folgt die Nase der Bahn, statt ihr davonzudrehen.
+        // Sonst risse voller Zug unterhalb der Fahrt für die volle Last ab
+        // (Abfangen aus dem Sturzflug), obwohl die Fahrt reicht. Der gewollte
+        // Abriss über die Fahrt bleibt ([`demanded_load_factor`]).
+        let path_rate = (aero.load_factor - ctheta * cphi) * G0 / v;
+        let room = PULL_ALPHA_LIMIT_RAD - aero.wing_alpha;
+        q_cmd = q_cmd.min((path_rate + PULL_ALPHA_GAIN * room).max(0.0));
     }
     // --- Rollen ---
     let p_cmd = c.roll_f() * spec.max_roll_rate * eff;
@@ -560,6 +573,11 @@ pub fn step(spec: &AircraftSpec, s: &mut AircraftState, c: &ControlFrame, gust: 
         // Durchsacken kostet Energie: Ohne diesen Zusatzwiderstand würde das
         // Sinken in Fahrt umgesetzt, und das Flugzeug finge sich von selbst.
         force_body -= v_hat * (mass * G0 * detmath::sin(aero.sink_angle));
+        // Lastwiderstand: Ziehen und harte Kurven kosten zusätzlich Fahrt,
+        // quadratisch mit der Last über 1 g. Der Geradeausflug bleibt unberührt.
+        let over = (aero.load_factor.abs() - 1.0).max(0.0);
+        let relief = 1.0 + (spec.flap_induced_factor - 1.0) * s.flaps;
+        force_body -= v_hat * (mass * G0 * spec.load_drag * relief * over * over);
     }
     let force_world = s.attitude.rotate(force_body) + DVec3::new(0.0, 0.0, mass * G0);
     let accel = force_world / mass;
@@ -586,6 +604,13 @@ pub fn step(spec: &AircraftSpec, s: &mut AircraftState, c: &ControlFrame, gust: 
 mod tests {
     use super::*;
     use f29_data::F29_SPEC;
+
+    /// Voller Zug führt über die Abrisswarnung, aber nicht über den Abrisswinkel.
+    #[test]
+    fn pull_limit_lies_between_warning_and_stall() {
+        let s = &F29_SPEC;
+        assert!(s.alpha_warning_rad < PULL_ALPHA_LIMIT_RAD && PULL_ALPHA_LIMIT_RAD < s.alpha_stall_rad);
+    }
 
     #[test]
     fn lift_curve_shape() {

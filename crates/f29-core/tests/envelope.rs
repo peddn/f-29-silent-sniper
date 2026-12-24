@@ -48,11 +48,19 @@ fn stalls_end_by_themselves_and_cost_little_height() {
     within("stall_turn_clean", 0.0, 1_000.0);
 }
 
+/// Abfangen aus dem Sturzflug mit vollem Zug reißt nicht ab, solange die
+/// Fahrt reicht: Die Steuerung führt nur bis knapp unter den Abrisswinkel.
+#[test]
+fn dive_pullout_does_not_stall() {
+    within("pullout_stall", 0.0, 0.05);
+    within("pullout_loss", 600.0, 1_400.0);
+}
+
 /// Harte Kurven reißen schnell ab, Hochziehen erst, wenn die Fahrt verbraucht ist.
 #[test]
 fn hard_turns_stall_sooner_than_level_pulls() {
     within("stall_time_turn", 0.0, 2.5);
-    assert!(v("stall_time_level") > v("stall_time_turn") + 1.0, "Hochziehen reißt zu früh ab");
+    assert!(v("stall_time_level") > v("stall_time_turn") + 2.0, "Hochziehen reißt zu früh ab");
     // Klappen machen nicht immun: Auch mit ihnen reißt eine langsame harte
     // Kurve ab (v0.1.18).
     within("stall_time_turn_flaps", 0.0, 4.0);
@@ -61,7 +69,7 @@ fn hard_turns_stall_sooner_than_level_pulls() {
 /// Harte Kurven kosten Fahrt, Manöverklappen weniger.
 #[test]
 fn hard_turns_bleed_energy_less_with_flaps() {
-    within("turn_speed_clean", 300.0, 420.0);
+    within("turn_speed_clean", 270.0, 340.0);
     assert!(v("turn_speed_flaps") > v("turn_speed_clean") + 5.0, "Klappen sparen in der Kurve keine Fahrt");
 }
 
@@ -72,7 +80,7 @@ fn full_pull_takeoff() {
     assert!(v("takeoff_release_agl") > 800.0, "nach dem Loslassen kaum gestiegen");
     // Gehalten reißt es ab, aber erst über der Bahn und ohne sofort zu fallen.
     assert!(
-        v("takeoff_hold_stall_agl") > 50.0,
+        v("takeoff_hold_stall_agl") > 200.0,
         "Abriss schon {:.0} ft über Grund",
         v("takeoff_hold_stall_agl")
     );

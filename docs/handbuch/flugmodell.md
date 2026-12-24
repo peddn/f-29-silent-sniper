@@ -35,12 +35,15 @@ Strömungsabriss ergeben sich daraus.
 
 - **Auftrieb** wächst mit dem Anstellwinkel, also dem Winkel zwischen Nase und
   Flugbahn. Ab 18° reißt die Strömung ab (siehe unten).
-- **Widerstand** hat drei Teile:
+- **Widerstand** hat vier Teile:
   - einen Grundwiderstand, der mit dem Quadrat der Fahrt wächst und die
     Höchstfahrt bestimmt;
   - einen auftriebsbedingten Widerstand, der mit dem Quadrat des Auftriebs
     wächst. Deshalb kosten harte Kurven so viel Fahrt; die facettierte Zelle
     hat davon besonders viel;
+  - einen Lastwiderstand, der mit dem Quadrat der Last über 1 g wächst und
+    Ziehen und harte Kurven zusätzlich Fahrt kosten lässt. Im Geradeausflug
+    ist er null; bei 7 g bremst er allein mit rund 0,7 g;
   - Zuschläge für Fahrwerk, Klappen und Luftbremse.
 - **Schub** folgt dem Schubhebel mit etwa einer Sekunde Verzögerung. Er nimmt
   mit der Luftdichte ab: in 3000 m auf 80 %, in 6000 m auf 63 %, in 9000 m auf
@@ -65,8 +68,13 @@ vor, keinen Ruderausschlag.
   folgt in etwa 0,2 s.
 - **Ruderwirkung:** Die Ruder wirken voll ab 544 km/h auf Meereshöhe, in 6000 m
   ab 740 km/h. Darunter wirken sie schwächer, bis hinab auf 10 %.
-- **g-Begrenzer:** höchstens +7 g und −2,5 g. Einen **Anstellwinkelbegrenzer
-  gibt es bewusst nicht**: Wer zu hart zieht, reißt ab.
+- **g-Begrenzer:** höchstens +7 g und −2,5 g.
+- **Zug am Anstellwinkel:** Voller Zug führt die Nase nur bis 17° Anstellwinkel,
+  knapp unter die Abrissgrenze von 18°; dort folgt sie der Flugbahn, statt ihr
+  davonzudrehen. Abfangen aus dem Sturzflug reißt deshalb nicht ab, solange die
+  Fahrt reicht. Die Abrisswarnung meldet dabei, dass das Flugzeug an der Grenze
+  fliegt. Wer zu hart zieht, reißt trotzdem ab, aber über die Fahrt (nächster
+  Abschnitt).
 - **Kurven** sind koordiniert, ein Gierdämpfer hält den Schiebewinkel klein.
   Rollen allein zieht keine g-Last. Querlage ohne Ziehen ergibt deshalb eine
   Kurve, in der das Flugzeug sinkt.
@@ -97,7 +105,7 @@ Abrissfahrt rund 12 % tiefer; Waffen machen alles etwas schlechter.
 - **Kurvenrate am g-Begrenzer:** 23°/s bei 600 km/h (Radius etwa 410 m),
   17,5°/s bei 800 km/h (etwa 730 m).
 - **Fahrtverlust:** So eine Kurve kostet viel Fahrt. 8 s am g-Begrenzer machen
-  aus 833 km/h noch 693 km/h, mit Klappen 715 km/h.
+  aus 833 km/h noch 577 km/h, mit Klappen 622 km/h.
 - **Ohne Fahrtverlust** hält das Flugzeug bei Vollgas auf Meereshöhe etwa 4 g
   (bei 800 km/h 10,7°/s), in 3000 m noch 3,4 g.
 
@@ -114,11 +122,15 @@ Die Strömung reißt ab, wenn eine von zwei Bedingungen eintritt:
   - Voll gezogen in steiler Kurve reißt die Strömung deshalb unter etwa
     450 km/h ab, beim Hochziehen mit waagerechten Flächen erst unter etwa
     340 km/h (Meereshöhe, volle Tanks).
-- **Der Anstellwinkel steigt über 18°.**
+- **Der Anstellwinkel steigt über 18°.** Mit dem Knüppel allein gelingt das
+  nicht mehr (siehe Flugsteuerung); der Auslöser greift, wenn die Bahn unter
+  der gehaltenen Nase wegsackt.
 
 Wie schnell das geht, zeigen Messungen in 3000 m mit 60 % Treibstoff: Bei
 343 km/h voll gezogen reißt die Strömung in der 70°-Kurve nach 1,6 s ab (mit
-Klappen nach 1,9 s), waagerecht hochgezogen nach 3,3 s.
+Klappen nach 1,9 s), waagerecht hochgezogen erst nach 8,7 s, wenn die Fahrt
+verbraucht ist. Abfangen aus 45° Sturz bei 556 km/h mit vollem Zug reißt gar
+nicht ab und kostet etwa 280 m.
 
 **Was dann passiert:** Die Stärke des Abrisses folgt in Bruchteilen einer
 Sekunde dem Fahrtdefizit bzw. dem zu großen Anstellwinkel. Mit ihr wächst nur
@@ -219,9 +231,9 @@ Abrissfahrt um bis zu 14°.
   - Das Flugzeug hebt ab, sobald der Auftrieb es trägt.
   - Mit vollen Tanks und üblicher Beladung braucht es mit Klappen etwa 630 m
     Bahn (18,5 s, Abheben bei 252 km/h), ohne Klappen 910 m (22 s, 300 km/h).
-- **Nach dem Abheben:** Wer voll gezogen hält, reißt schon in etwa 25 m Höhe
-  ab, steigt mit sinkender Nase noch auf etwa 200 m und sackt dann durch. Mit
-  Klappen geht es höher (etwa 500 m), aber auch dort endet es im Abriss.
+- **Nach dem Abheben:** Wer voll gezogen hält, reißt in etwa 100 m Höhe ab,
+  steigt mit sinkender Nase noch auf etwa 210 m und sackt dann durch. Mit
+  Klappen geht es höher (etwa 480 m), aber auch dort endet es im Abriss.
   Wer bei 15° Nicklage nachlässt, ist nach einer Minute etwa 690 m hoch.
 - **Landung:** Bewertet wird die erste Bodenberührung:
 
@@ -300,6 +312,7 @@ denselben Werten berechnet, ohne Waffen.
 | `f29-data/src/aircraft.rs` | `post_stall_lift_drop` | 8 | wie schnell der Auftrieb jenseits des Abrisswinkels fällt |
 | `f29-data/src/aircraft.rs` | `cd0` | 0,024 | Grundwiderstand: Höchstfahrt |
 | `f29-data/src/aircraft.rs` | `induced_drag_k` | 0,15 | Widerstand durch Auftrieb: Fahrtverlust in Kurven, Steigen |
+| `f29-data/src/aircraft.rs` | `load_drag` | 0,02 | Lastwiderstand: Verzögerung in g je (Last − 1)² – größer: Ziehen und harte Kurven kosten mehr Fahrt, der Geradeausflug bleibt gleich |
 | `f29-data/src/aircraft.rs` | `airbrake_cd`, `gear_cd` | 0,07, 0,045 | Widerstand von Luftbremse und Fahrwerk |
 | `f29-data/src/aircraft.rs` | `cy_beta`, `yaw_damper_gain` | 0,65, 2,5 | Seitenkraft beim Schieben, Gierdämpfer |
 | `f29-data/src/aircraft.rs` | `flap_cl`, `flap_cd`, `flap_induced_factor`, `flap_stall_relief`, `flap_rate` | 0,40, 0,016, 0,6, 0,3, 0,5 je s | Klappen: Abrissfahrt, Fahrtverlust geradeaus und in Kurven, Milderung von Abriss und Durchsacken, Fahrzeit |
@@ -315,6 +328,7 @@ denselben Werten berechnet, ohne Waffen.
 | `f29-data/src/aircraft.rs` | `gear_time_s`, `gear_max_speed_mps` | 5 s, 128,6 m/s (463 km/h) | Fahrzeit und Höchstfahrt des Fahrwerks |
 | `f29-data/src/aircraft.rs` | `rolling_friction`, `wheel_brake_decel`, `ground_steer_rate` | 0,03, 5 m/s², 0,6 rad/s | Rollreibung, Radbremse, Lenken im Stand |
 | `f29-data/src/aircraft.rs` | `hard_landing_sink_mps`, `max_landing_sink_mps`, `max_landing_bank_rad` | 4 m/s, 7 m/s, 0,26 rad (15°) | Grenzen für harte Landung, Fahrwerksbruch, Flächenberührung |
+| `f29-core/src/flight.rs` | `PULL_ALPHA_LIMIT_RAD`, `PULL_ALPHA_GAIN` | 0,30 rad (17°), 2 je s | Anstellwinkel, an den voller Zug höchstens führt, und wie zügig – höher als der Abrisswinkel (0,32): Abfangen reißt wieder ab |
 | `f29-core/src/flight.rs` | `STALL_PULL_MARGIN` | 3 | Zuschlag auf den Nickabfall als Vielfaches der Nickrate, die die Ruder gerade aufbringen – kleiner: harte Kurven bei hoher Fahrt reißen voll ab |
 | `f29-core/src/flight.rs` | `STALL_ALPHA_FULL`, `STALL_DIVE_CONE` | 0,2 rad, 0,2 rad | Abriss voll bei so viel über dem Abrisswinkel; ab diesem Winkel zur Senkrechten sinkt die Nase nicht weiter |
 | `f29-core/src/flight.rs` | `AIRBRAKE_RATE` | 1,25 je s | Ausfahrzeit der Luftbremse |
