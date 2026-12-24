@@ -383,7 +383,9 @@ impl Editor {
         match read_png(path) {
             Ok((size, rgba)) => {
                 let gray: Vec<u8> = rgba
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .map(|p| ((u16::from(p[0]) + u16::from(p[1]) + u16::from(p[2])) / 3) as u8)
                     .collect();
                 let before = self.theater.clone();
