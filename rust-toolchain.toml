@@ -1,0 +1,8 @@
+# Eine Rust-Version für alle Rechner und die CI (rustup lädt sie selbst).
+# Anheben: Nummer ändern, `cargo clippy --workspace --all-targets` und
+# `cargo test --workspace`; weichen nur die Golden-Hashes ab, siehe
+# docs/ARCHITECTURE.md.
+[toolchain]
+channel = "1.101.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

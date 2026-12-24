@@ -27,7 +27,7 @@ default-members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.97"
+rust-version = "1.97.1"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/peddn/f-29-silent-sniper"
 authors = ["F-29 Silent Sniper contributors"]
