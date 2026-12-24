@@ -24,7 +24,9 @@ Schadensmodell, Täuschkörper und Störer. Als Nächstes: v0.3 (Missionen).
 
 ## Schnellstart
 
-Voraussetzung: aktuelles stabiles Rust (≥ 1.97).
+Voraussetzung: Rust über [rustup](https://rustup.rs). Die Version steht in
+`rust-toolchain.toml`, rustup lädt sie beim ersten Bauen selbst (ohne rustup:
+mindestens 1.97.1).
 
 ```sh
 # Spiel starten (beim ersten Mal dauert der Build einige Minuten): Titelbild,

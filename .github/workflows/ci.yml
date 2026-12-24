@@ -16,9 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
+      - name: Rust laut rust-toolchain.toml
+        run: rustup toolchain install
       - run: cargo fmt --all --check
 
   core:
@@ -32,9 +31,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
+      - name: Rust laut rust-toolchain.toml
+        run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         with:
           key: core
@@ -59,9 +57,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
+      - name: Rust laut rust-toolchain.toml
+        run: rustup toolchain install
       - name: Systempakete
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libudev-dev libwayland-dev libxkbcommon-dev libasound2-dev pkg-config
       - uses: Swatinem/rust-cache@v2
