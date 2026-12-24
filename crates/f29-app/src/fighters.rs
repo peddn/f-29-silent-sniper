@@ -3,12 +3,14 @@
 //! Ferne wächst das Modell auf mindestens gut einen Retro-Bildpunkt – ein
 //! Punkt am Himmel – und der Dunst verschluckt es nicht.
 
-use crate::sim::{SimState, SimSystems};
+use crate::sim::{SimState, SimSystems, is_new};
 use crate::terrain::{to_bevy_mesh, vertex_color_material};
 use crate::view::{WorldOrigin, place, rotation};
 use bevy::prelude::*;
 use f29_core::DQuat;
 use f29_render::model;
+use f29_world::Theater;
+use std::sync::Arc;
 
 /// Mindestgröße: so viel Bogenmaß überspannt das Modell mindestens (ein
 /// Retro-Bildpunkt sind rund 2,5 mrad).
@@ -34,7 +36,8 @@ impl Plugin for FightersPlugin {
 
 #[derive(Resource, Default)]
 struct Models {
-    seed: Option<u64>,
+    /// Einsatzgebiet, für das die Modelle erzeugt wurden.
+    theater: Option<Arc<Theater>>,
     entities: Vec<Entity>,
 }
 
@@ -49,14 +52,12 @@ fn spawn_models(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let seed = state.sim.terrain().seed();
-    if models.seed == Some(seed) {
+    if !is_new(&mut models.theater, &state.sim.config().theater) {
         return;
     }
     for e in models.entities.drain(..) {
         commands.entity(e).despawn();
     }
-    models.seed = Some(seed);
     let mesh = meshes.add(to_bevy_mesh(model::fighter()));
     let material = materials.add(StandardMaterial { fog_enabled: false, ..vertex_color_material() });
     for f in &state.sim.fighters().list {

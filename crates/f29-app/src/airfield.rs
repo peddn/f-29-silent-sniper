@@ -1,12 +1,14 @@
 //! Flugplätze: Bahnen und PAPI-Anflughilfe darstellen.
 
-use crate::sim::{SimState, SimSystems};
+use crate::sim::{SimState, SimSystems, is_new};
 use crate::terrain::{to_bevy_mesh, vertex_color_material};
 use crate::view::{WorldOrigin, place};
 use bevy::prelude::*;
 use f29_core::DVec3;
 use f29_render::palette;
 use f29_render::runway_mesh::{self, PapiLight};
+use f29_world::Theater;
+use std::sync::Arc;
 
 pub struct AirfieldPlugin;
 
@@ -24,8 +26,8 @@ impl Plugin for AirfieldPlugin {
 
 #[derive(Resource, Default)]
 struct Airfields {
-    /// Seed, für den die Bahnen erzeugt wurden.
-    seed: Option<u64>,
+    /// Einsatzgebiet, für das die Bahnen erzeugt wurden.
+    theater: Option<Arc<Theater>>,
     entities: Vec<Entity>,
     white: Handle<Mesh>,
     red: Handle<Mesh>,
@@ -49,13 +51,12 @@ fn spawn_airfields(
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     let terrain = state.sim.terrain();
-    if fields.seed == Some(terrain.seed()) {
+    if !is_new(&mut fields.theater, &state.sim.config().theater) {
         return;
     }
     for e in fields.entities.drain(..) {
         commands.entity(e).despawn();
     }
-    fields.seed = Some(terrain.seed());
     let material = materials.add(vertex_color_material());
     fields.white = meshes.add(to_bevy_mesh(runway_mesh::light_box(palette::srgb(6))));
     fields.red = meshes.add(to_bevy_mesh(runway_mesh::light_box(palette::srgb(15))));

@@ -1,6 +1,6 @@
 //! Terrain-Streaming: Kacheln um das Flugzeug im Hintergrund erzeugen.
 
-use crate::sim::{SimState, SimSystems};
+use crate::sim::{SimState, SimSystems, is_new};
 use crate::view::{WorldOrigin, place};
 use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
@@ -9,7 +9,9 @@ use bevy::tasks::futures::check_ready;
 use bevy::tasks::{AsyncComputeTaskPool, Task};
 use f29_render::MeshData;
 use f29_render::terrain_mesh::{CHUNK_SIZE, ChunkKey, Lod, build_chunk};
+use f29_world::Theater;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// Sichtweite in Metern (Nebel endet kurz davor).
 pub const VIEW_DISTANCE: f64 = 26_000.0;
@@ -64,7 +66,8 @@ struct ChunkSlot {
 struct TerrainStreamer {
     chunks: HashMap<ChunkKey, ChunkSlot>,
     material: Handle<StandardMaterial>,
-    seed: Option<u64>,
+    /// Einsatzgebiet, zu dem die Kacheln gehören.
+    theater: Option<Arc<Theater>>,
 }
 
 #[derive(Component)]
@@ -84,14 +87,13 @@ fn stream_chunks(
     let streamer = &mut *streamer;
     let terrain = state.sim.terrain();
 
-    // Neuer Seed (Neustart mit anderem Gelände): alles verwerfen.
-    if streamer.seed != Some(terrain.seed()) {
+    // Neues Einsatzgebiet: alles verwerfen.
+    if is_new(&mut streamer.theater, &state.sim.config().theater) {
         for (_, slot) in streamer.chunks.drain() {
             if let Some(e) = slot.entity {
                 commands.entity(e).despawn();
             }
         }
-        streamer.seed = Some(terrain.seed());
     }
 
     let (north, east) = (origin.0.x, origin.0.y);
