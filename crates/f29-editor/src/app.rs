@@ -160,9 +160,15 @@ enum After {
 enum Dialog {
     None,
     Path(Ask, String),
-    New { name: String, seed: String, path: String },
+    New {
+        name: String,
+        seed: String,
+        path: String,
+    },
     Seed(String),
     Discard(After),
+    /// Diese Datei gibt es schon; ersetzen?
+    Overwrite(PathBuf),
 }
 
 /// Ein laufender Pinselstrich: Stand davor und letzte Rasterlage.
@@ -175,6 +181,9 @@ struct Drawing {
 pub struct Editor {
     theater: Theater,
     path: PathBuf,
+    /// Datei, deren Inhalt dieses Gebiet ist (geöffnet oder gespeichert).
+    /// Jede andere vorhandene ersetzt der Editor nur nach Rückfrage.
+    file: Option<PathBuf>,
     /// Stand der Datei auf der Platte; `None`: noch nie gespeichert.
     saved: Option<Theater>,
     history: History,
@@ -242,6 +251,7 @@ impl Editor {
         let mut e = Self {
             theater: Theater::empty(&name, new_seed()),
             path,
+            file: None,
             saved: None,
             history: History::default(),
             drawing: None,
@@ -307,6 +317,7 @@ impl Editor {
                 self.message = format!("Geöffnet: {} ({}, Seed {})", path.display(), t.name, t.seed);
                 self.saved = Some(t.clone());
                 self.theater = t;
+                self.file = Some(path.clone());
                 self.path = path;
                 self.history.clear();
                 self.fit = true;
@@ -321,23 +332,36 @@ impl Editor {
         }
     }
 
-    /// Schreibt über `Theater::to_text` und nur, was `Theater::parse` wieder liest.
     fn save(&mut self) {
+        self.save_as(self.path.clone());
+    }
+
+    /// Speichert unter `path`; eine fremde Datei dort erst nach Rückfrage.
+    fn save_as(&mut self, path: PathBuf) {
+        if self.file.as_ref() != Some(&path) && path.is_file() {
+            self.dialog = Dialog::Overwrite(path);
+        } else {
+            self.write(path);
+        }
+    }
+
+    /// Schreibt über `Theater::to_text` und nur, was `Theater::parse` wieder
+    /// liest. Erst wenn das gelingt, gilt `path` als Datei des Gebiets.
+    fn write(&mut self, path: PathBuf) {
         let text = self.theater.to_text();
-        let dir = self.path.parent().filter(|d| !d.as_os_str().is_empty());
         let result = Theater::parse(&text)
             .map_err(|e| e.to_string())
-            .and_then(|_| dir.map_or(Ok(()), std::fs::create_dir_all).map_err(|e| e.to_string()))
-            .and_then(|()| std::fs::write(&self.path, text).map_err(|e| e.to_string()));
+            .and_then(|_| f29_world::file::write(&path, &text).map_err(|e| e.to_string()));
         self.message = match result {
             Ok(()) => {
+                (self.path, self.file) = (path.clone(), Some(path));
                 self.saved = Some(self.theater.clone());
                 if let Some((_, u)) = &self.underlay {
                     self.recent.set_underlay(&self.path, u);
                 }
                 format!("Gespeichert: {}", self.path.display())
             }
-            Err(e) => format!("Nicht gespeichert: {}: {e}", self.path.display()),
+            Err(e) => format!("Nicht gespeichert: {}: {e}", path.display()),
         };
     }
 
@@ -393,7 +417,7 @@ impl Editor {
                 self.message = format!("Neues Gebiet {}, Seed {}", t.name, t.seed);
                 self.theater = *t;
                 self.path = p;
-                self.saved = None;
+                (self.file, self.saved) = (None, None);
                 self.history.clear();
                 self.fit = true;
                 (self.selected, self.pending) = (None, None);
@@ -404,11 +428,18 @@ impl Editor {
     fn undo(&mut self) {
         self.flush_pending();
         self.history.undo(&mut self.theater);
+        self.check_selected();
     }
 
     fn redo(&mut self) {
         self.flush_pending();
         self.history.redo(&mut self.theater);
+        self.check_selected();
+    }
+
+    /// Hebt die Auswahl auf, wenn es das Element nicht mehr gibt.
+    fn check_selected(&mut self) {
+        self.selected = self.selected.filter(|&it| objects::exists(&self.theater, it));
     }
 
     /// Eine laufende Änderung im Eigenschaftsfeld als Schritt abschließen.
@@ -1218,6 +1249,11 @@ impl Editor {
                 ui.label("Die Änderungen an diesem Gebiet gehen verloren.");
                 buttons(ui, "Verwerfen");
             }),
+            Dialog::Overwrite(path) => modal.show(ctx, |ui| {
+                ui.heading("Datei ersetzen?");
+                ui.label(format!("{} gibt es schon. Ihr Inhalt geht verloren.", path.display()));
+                buttons(ui, "Ersetzen");
+            }),
         }
         .should_close();
         if !ok {
@@ -1232,10 +1268,7 @@ impl Editor {
                 let p = PathBuf::from(path.trim());
                 match ask {
                     Ask::Open => self.leave(ctx, After::Open(p)),
-                    Ask::SaveAs => {
-                        self.path = p;
-                        self.save();
-                    }
+                    Ask::SaveAs => self.save_as(p),
                     Ask::Underlay => self.load_underlay(ctx, &p),
                     Ask::Mask => self.water_from_mask(&p),
                 }
@@ -1260,6 +1293,7 @@ impl Editor {
                 Err(_) => self.message = format!("Seed „{seed}“ ist keine Zahl"),
             },
             Dialog::Discard(after) => self.proceed(ctx, after),
+            Dialog::Overwrite(path) => self.write(path),
         }
     }
 }
@@ -1319,9 +1353,6 @@ impl eframe::App for Editor {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             self.dialog = Dialog::Discard(After::Close);
         }
-        if self.selected.is_some_and(|it| !objects::exists(&self.theater, it)) {
-            self.selected = None;
-        }
         self.shortcuts(&ctx);
         self.dropped(&ctx);
         self.refresh(&ctx);
@@ -1339,5 +1370,53 @@ impl eframe::App for Editor {
         {
             self.flush_pending();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Rückgängig hebt auch die Auswahl eines Elements auf, das es dann nicht
+    /// mehr gibt (sonst griffe das Eigenschaftsfeld ins Leere).
+    #[test]
+    fn undo_drops_a_vanished_selection() {
+        let ctx = egui::Context::default();
+        let mut e = Editor::new(&ctx, None, None, None);
+        e.theater = Theater::builtin().clone();
+        e.selected = Some(Item::Object(0));
+        e.duplicate_selected();
+        assert_eq!(e.selected, Some(Item::Object(Theater::builtin().objects.len())));
+        e.undo();
+        assert_eq!(e.selected, None);
+    }
+
+    /// Eine vorhandene fremde Datei – auch eine, die sich nicht öffnen ließ –
+    /// ersetzt der Editor nur nach Rückfrage, die eigene ohne; scheitert
+    /// „Speichern unter“, bleibt es bei der bisherigen Datei.
+    #[test]
+    fn foreign_files_are_only_replaced_after_asking() {
+        let ctx = egui::Context::default();
+        let dir = std::env::temp_dir().join(format!("f29-editor-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (broken, own) = (dir.join("kaputt.ron"), dir.join("eigen.ron"));
+        std::fs::write(&broken, "(format: 3, kaputt").unwrap();
+        let mut e = Editor::new(&ctx, None, Some(broken.clone()), None);
+        e.save();
+        assert!(matches!(&e.dialog, Dialog::Overwrite(p) if *p == broken));
+        assert_eq!(std::fs::read_to_string(&broken).unwrap(), "(format: 3, kaputt");
+        e.dialog = Dialog::None;
+        e.save_as(own.clone());
+        assert!(own.is_file() && e.path == own);
+        e.theater.name = "ANDERS".into();
+        e.save();
+        assert!(matches!(e.dialog, Dialog::None) && !e.dirty());
+        e.save_as(dir.clone());
+        assert_eq!(e.path, own, "{}", e.message);
+        // Ein neues Gebiet unter demselben Namen ist wieder fremd.
+        e.proceed(&ctx, After::New(Box::new(Theater::empty("NEU", 1)), own.clone()));
+        e.save();
+        assert!(matches!(e.dialog, Dialog::Overwrite(_)));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
