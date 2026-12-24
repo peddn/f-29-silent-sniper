@@ -11,6 +11,7 @@ use bevy::prelude::*;
 use f29_core::SimConfig;
 use f29_core::roster::{Mission, NAME_LEN, Pilot, RANKS, Roster, SLOTS, Settings, Status};
 use f29_hud::{Ink, Page, Row};
+use std::io::ErrorKind;
 use std::path::PathBuf;
 
 /// Was der Dienstplan gerade tut.
@@ -67,27 +68,29 @@ fn default_path() -> Option<PathBuf> {
 
 impl Duty {
     /// Lädt den Dienstplan aus `path` bzw. vom üblichen Ort; fehlt die Datei,
-    /// ist er leer. Eine unlesbare Datei bleibt unangetastet.
+    /// ist er leer. Eine unlesbare Datei bleibt unangetastet: Dann speichert
+    /// das Spiel nicht und meldet es im Dienstplan.
     pub fn load(path: Option<PathBuf>) -> Self {
-        let mut path = path.or_else(default_path);
-        let text = path.as_ref().and_then(|p| std::fs::read_to_string(p).ok());
-        let roster = match text.map(|t| Roster::from_ron(&t)) {
-            Some(Ok(r)) => r,
-            Some(Err(e)) => {
+        let path = path.or_else(default_path);
+        let read = match path.as_ref().map(std::fs::read_to_string) {
+            Some(Ok(text)) => Roster::from_ron(&text).map_err(|e| e.to_string()),
+            Some(Err(e)) if e.kind() != ErrorKind::NotFound => Err(e.to_string()),
+            _ => Ok(Roster::default()),
+        };
+        let (roster, path, mode) = match read {
+            Ok(r) => (r, path, Mode::List),
+            Err(e) => {
                 eprintln!("Dienstplan unlesbar, wird nicht gespeichert: {e}");
-                path = None;
-                Roster::default()
+                (Roster::default(), None, Mode::Notice("ROSTER FILE UNREADABLE, NOTHING IS SAVED.".into()))
             }
-            None => Roster::default(),
         };
         let cursor = roster.current.unwrap_or(0);
-        Duty { roster, path, pilot: None, cursor, mode: Mode::List }
+        Duty { roster, path, pilot: None, cursor, mode }
     }
 
     fn save(&self) {
         let Some(path) = &self.path else { return };
-        let written = path.parent().map_or(Ok(()), std::fs::create_dir_all);
-        if let Err(e) = written.and_then(|()| std::fs::write(path, self.roster.to_ron())) {
+        if let Err(e) = f29_world::file::write(path, &self.roster.to_ron()) {
             eprintln!("Dienstplan nicht gespeichert ({}): {e}", path.display());
         }
     }
@@ -226,5 +229,29 @@ impl Duty {
                 None
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Eine fehlende Datei entsteht beim Speichern; eine unlesbare (defektes
+    /// RON, kein UTF-8) bleibt, wie sie ist, und das Spiel meldet es.
+    #[test]
+    fn unreadable_files_stay_untouched() {
+        let path = std::env::temp_dir().join(format!("f29-roster-{}.ron", std::process::id()));
+        let duty = Duty::load(Some(path.clone()));
+        assert_eq!(duty.mode, Mode::List);
+        duty.save();
+        assert_eq!(Duty::load(Some(path.clone())).mode, Mode::List);
+        for broken in [&b"(slots: ("[..], &b"\xff\xfe"[..]] {
+            std::fs::write(&path, broken).unwrap();
+            let duty = Duty::load(Some(path.clone()));
+            duty.save();
+            assert!(matches!(duty.mode, Mode::Notice(_)));
+            assert_eq!(std::fs::read(&path).unwrap(), broken);
+        }
+        std::fs::remove_file(&path).unwrap();
     }
 }

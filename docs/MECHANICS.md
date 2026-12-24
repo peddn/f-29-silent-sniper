@@ -1915,7 +1915,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     `~/Library/Application Support/f29-silent-sniper/`, Windows
     `%APPDATA%\f29-silent-sniper\` – oder `--roster DATEI`; gespeichert nach
     jeder Änderung. Eine unlesbare Datei bleibt unangetastet (dann speichert
-    das Spiel nicht). Rang, Orden und Ruhestand: Laufbahn (M-030). Ältere
+    das Spiel nicht und meldet es im Dienstplan). Rang, Orden und Ruhestand: Laufbahn (M-030). Ältere
     Dateien ohne Orden lassen sich weiter lesen.
   - **Gegnerqualität** (`Opponents`): verschiebt das Können der Jäger (M-022)
     um −1 / 0 / +1 / +2 Stufen (GREEN, REGULAR, VETERAN, ELITE = alle Asse);

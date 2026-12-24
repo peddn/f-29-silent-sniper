@@ -14,6 +14,7 @@
 
 pub mod airfield;
 pub mod class;
+pub mod file;
 pub mod noise;
 pub mod theater;
 

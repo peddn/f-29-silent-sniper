@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use f29_core::replay::Replay;
 use f29_core::{DQuat, DT, DVec3, FlightData, Sim, SimConfig};
 use f29_world::Theater;
-use std::path::PathBuf;
+use std::path::Path;
 use std::sync::Arc;
 
 pub const DEFAULT_SEED: u64 = 0x0F29;
@@ -163,11 +163,8 @@ impl SimState {
             return;
         }
         self.recorder.final_hash = Some(self.sim.state_hash());
-        let dir = PathBuf::from("replays");
-        let path = dir.join("last.replay");
-        let result =
-            std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&path, self.recorder.to_text()));
-        match result {
+        let path = Path::new("replays/last.replay");
+        match f29_world::file::write(path, &self.recorder.to_text()) {
             Ok(()) => info!(
                 "Replay gespeichert: {} ({} Ticks) – abspielen mit `cargo run -p f29-headless -- replay {}`",
                 path.display(),

@@ -19,7 +19,10 @@ Ohne Angabe öffnet der Editor die zuletzt bearbeitete Datei mit ihrer
 Unterlage; beim allerersten Start ein neues Gebiet `data/theaters/neu.ron`.
 Fehlt eine angegebene Datei, legt er ein neues Gebiet mit diesem Namen an
 (ganz Flachland, neutral, die eigene Basis HOME in der Mitte) und schreibt es
-beim ersten Speichern. Das fertige Programm liegt nach dem Bauen unter
+beim ersten Speichern. Eine Datei, die es schon gibt und die nicht das geöffnete
+Gebiet ist – auch eine, die sich nicht öffnen ließ –, ersetzt der Editor nur
+nach Rückfrage. Bricht das Speichern ab, bleibt der alte Inhalt erhalten. Das
+fertige Programm liegt nach dem Bauen unter
 `target/release/f29-editor` und lässt sich auch direkt oder über eine
 Verknüpfung starten.
 

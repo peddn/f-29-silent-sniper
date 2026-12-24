@@ -47,8 +47,15 @@ jobs:
       - name: Golden-Replay über die Kommandozeile
         run: cargo run --release -p f29-headless -- replay crates/f29-core/tests/golden/patrol.replay
 
-  app:
-    name: Spiel (Bevy, Linux)
+  window:
+    # Programme mit Fenster: Tests laufen ohne Grafikkarte.
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Spiel (Bevy, Linux)", crate: f29-app }
+          - { name: "Karteneditor (egui, Linux)", crate: f29-editor }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,8 +66,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libudev-dev libwayland-dev libxkbcommon-dev libasound2-dev pkg-config
       - uses: Swatinem/rust-cache@v2
         with:
-          key: app
+          key: ${{ matrix.crate }}
       - name: Clippy
-        run: cargo clippy -p f29-app --all-targets -- -D warnings
+        run: cargo clippy -p ${{ matrix.crate }} --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test -p ${{ matrix.crate }}
       - name: Build
-        run: cargo build -p f29-app
+        run: cargo build -p ${{ matrix.crate }}
