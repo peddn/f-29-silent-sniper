@@ -91,30 +91,6 @@ impl Conflict {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Je offener der Konflikt, desto mehr Bedrohung und desto weniger
-    /// kostet Entdeckung.
-    #[test]
-    fn rules_escalate_with_the_conflict() {
-        let [cold, limited, war] = Conflict::ALL.map(Conflict::rules);
-        assert!(
-            cold.fire_only_over_hostile && !limited.fire_only_over_hostile && !war.fire_only_over_hostile
-        );
-        assert!(cold.detection_penalty > limited.detection_penalty);
-        assert!(limited.detection_penalty > war.detection_penalty);
-        assert_eq!(war.detection_penalty, 0);
-        assert!(war.max_hostile_missiles > limited.max_hostile_missiles);
-        assert!(war.max_airborne > limited.max_airborne);
-        assert!(cold.score_factor > limited.score_factor && limited.score_factor > war.score_factor);
-        for c in Conflict::ALL {
-            assert_eq!(Conflict::from_code(c.code()), Some(c));
-        }
-    }
-}
-
 /// Gegnerqualität (Menü „Auftrag“, M-036): verschiebt das ausgewürfelte
 /// Pilotenkönnen der Jäger (M-022) und die Wertung.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash, serde::Serialize, serde::Deserialize)]
@@ -188,5 +164,29 @@ impl Landings {
 
     pub fn from_code(code: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|l| l.code() == code)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Je offener der Konflikt, desto mehr Bedrohung und desto weniger
+    /// kostet Entdeckung.
+    #[test]
+    fn rules_escalate_with_the_conflict() {
+        let [cold, limited, war] = Conflict::ALL.map(Conflict::rules);
+        assert!(
+            cold.fire_only_over_hostile && !limited.fire_only_over_hostile && !war.fire_only_over_hostile
+        );
+        assert!(cold.detection_penalty > limited.detection_penalty);
+        assert!(limited.detection_penalty > war.detection_penalty);
+        assert_eq!(war.detection_penalty, 0);
+        assert!(war.max_hostile_missiles > limited.max_hostile_missiles);
+        assert!(war.max_airborne > limited.max_airborne);
+        assert!(cold.score_factor > limited.score_factor && limited.score_factor > war.score_factor);
+        for c in Conflict::ALL {
+            assert_eq!(Conflict::from_code(c.code()), Some(c));
+        }
     }
 }
