@@ -271,9 +271,10 @@ impl Theater {
         (found, errors)
     }
 
-    /// Als RON, gut lesbar.
+    /// Als RON, gut lesbar; auf jeder Plattform mit denselben Zeilenenden
+    /// (ron nähme unter Windows `\r\n`), sonst wiche die Prüfsumme ab.
     pub fn to_text(&self) -> String {
-        let cfg = ron::ser::PrettyConfig::new().depth_limit(3);
+        let cfg = ron::ser::PrettyConfig::new().depth_limit(3).new_line("\n");
         ron::ser::to_string_pretty(self, cfg).expect("Gebiet serialisierbar")
     }
 
