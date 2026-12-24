@@ -302,7 +302,7 @@ impl Weapon {
     /// Laserbombe bei optischer Entdeckung; Rakete, wenn das Ziel im
     /// Erfassungskreis liegt und ihr Suchkopf es sieht (optisch nur, wenn es
     /// optisch entdeckt ist) – sonst sucht sie selbst.
-    fn launched(id: u32, kind: WeaponKind, l: &Launch<'_>) -> Self {
+    pub(crate) fn launched(id: u32, kind: WeaponKind, l: &Launch<'_>) -> Self {
         let down = l.attitude.rotate(DVec3::new(0.0, 0.0, 1.0));
         let mut w =
             Weapon::new(id, kind, l.position + down * EJECT_OFFSET_M, l.velocity + down * EJECT_SPEED_MPS);
@@ -436,6 +436,8 @@ pub enum WeaponEvent {
         position: DVec3,
         result: ImpactResult,
     },
+    /// Derselbe Einschlag hat ein weiteres Ziel zerstört oder beschädigt.
+    SideHit(ImpactResult),
     /// Einschlag im Splitterbereich des eigenen Flugzeugs.
     FragWarning,
     /// Flugkörper hat seine Flugzeit überschritten und ist abgestürzt.

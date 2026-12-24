@@ -52,9 +52,10 @@ impl Munitions {
         // Im Startwinkel des Typs, mindestens knapp über der Linie zum
         // Flugzeug abheben.
         let flat = DVec3::new(to.x, to.y, 0.0).normalize_or_zero();
-        let direct = detmath::atan2(-to.z, to.x.hypot(to.y)) + SAM_DIRECT_RAD;
+        let direct = detmath::atan2(-to.z, detmath::hypot(to.x, to.y)) + SAM_DIRECT_RAD;
         let elev = direct.max(kind.spec().launch_rad).min(std::f64::consts::FRAC_PI_2);
-        let dir = flat * elev.cos() + DVec3::new(0.0, 0.0, -elev.sin());
+        let (s, c) = detmath::sin_cos(elev);
+        let dir = flat * c + DVec3::new(0.0, 0.0, -s);
         let id = self.next_id();
         let mut w = Weapon::new(id, kind, from, dir * SAM_LAUNCH_MPS);
         w.owner = Some(Launcher::Site(site));
@@ -215,8 +216,11 @@ impl Munitions {
     fn impact(&mut self, world: &mut World<'_>, w: &Weapon, p: DVec3) {
         let v = w.velocity;
         let impact_rad = detmath::atan2(v.z, (v.x * v.x + v.y * v.y).sqrt());
-        let result = self.blast(world, w, p, impact_rad);
+        let (result, others) = self.blast(world, w, p, impact_rad);
         self.events.push(world.tick, WeaponEvent::Impact { kind: w.kind, id: w.id, position: p, result });
+        for r in others {
+            self.events.push(world.tick, WeaponEvent::SideHit(r));
+        }
         if (world.aircraft - p).length() < w.kind.spec().frag_radius_m {
             self.events.push(world.tick, WeaponEvent::FragWarning);
         }
@@ -225,8 +229,15 @@ impl Munitions {
     /// Wirkung im Radius, nach Abstand vom Zielrand sortiert. Raketen würfeln
     /// wie im Original: Die Wirksamkeit ist die Chance, das Ziel zu zerstören,
     /// sonst wirkungslos. Bomben: Schaden fällt mit dem Abstand; ein voller
-    /// Treffer würfelt einen kritischen.
-    fn blast(&mut self, world: &mut World<'_>, w: &Weapon, p: DVec3, impact_rad: f64) -> ImpactResult {
+    /// Treffer würfelt einen kritischen. Liefert das wichtigste Ergebnis und
+    /// die übrigen Treffer.
+    fn blast(
+        &mut self,
+        world: &mut World<'_>,
+        w: &Weapon,
+        p: DVec3,
+        impact_rad: f64,
+    ) -> (ImpactResult, Vec<ImpactResult>) {
         let reach = w.kind.spec().lethal_radius_m;
         let mut near: Vec<(f64, usize)> = world
             .targets
@@ -243,12 +254,12 @@ impl Munitions {
             .collect();
         near.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let missile = w.kind.spec().cruise_mps > 0.0;
-        let mut result = ImpactResult::Ground;
+        let mut results = vec![ImpactResult::Ground];
         for (miss, i) in near {
             let e = w.kind.effectiveness(world.targets[i].class, impact_rad);
             let x = (miss / reach - FULL_EFFECT_FRACTION) / (1.0 - FULL_EFFECT_FRACTION);
             let falloff = (1.0 - x).clamp(0.0, 1.0);
-            let this = if e <= 0.0 {
+            results.push(if e <= 0.0 {
                 ImpactResult::Ineffective(i)
             } else if missile {
                 if self.rng.next_f64() < e {
@@ -261,11 +272,12 @@ impl Munitions {
             } else {
                 let critical = falloff >= 1.0 && self.rng.next_f64() < CRITICAL_CHANCE;
                 Self::apply(&mut world.targets[i], i, e * falloff, critical)
-            };
-            if this.rank() > result.rank() {
-                result = this;
-            }
+            });
         }
-        result
+        // Stabil sortiert: bei gleichem Rang zuerst das nächste Ziel.
+        results.sort_by_key(|r| std::cmp::Reverse(r.rank()));
+        let others = results.split_off(1);
+        let damage = ImpactResult::Damaged(0).rank();
+        (results[0], others.into_iter().filter(|r| r.rank() >= damage).collect())
     }
 }
