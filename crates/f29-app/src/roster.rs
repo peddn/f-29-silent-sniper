@@ -10,6 +10,7 @@ use crate::ui::Hit;
 use bevy::prelude::*;
 use f29_core::SimConfig;
 use f29_core::roster::{Mission, NAME_LEN, Pilot, RANKS, Roster, SLOTS, Settings, Status};
+use f29_core::rules::Conflict;
 use f29_hud::{Ink, Page, Row};
 use std::io::ErrorKind;
 use std::path::PathBuf;
@@ -41,6 +42,14 @@ pub struct Keys {
     pub click: bool,
 }
 
+/// Vorgaben der Kommandozeile (`--rules`, `--region`).
+#[derive(Debug, Default)]
+pub struct Preset {
+    pub conflict: Option<Conflict>,
+    /// Name des Gebiets.
+    pub region: Option<String>,
+}
+
 #[derive(Resource)]
 pub struct Duty {
     pub roster: Roster,
@@ -51,6 +60,9 @@ pub struct Duty {
     /// Gewählte Zeile der Tabelle.
     pub cursor: usize,
     pub mode: Mode,
+    /// Geht beim ersten gewählten Piloten vor dessen Einstellungen, danach
+    /// gilt, was im Menü gewählt wird.
+    pub preset: Preset,
 }
 
 /// Üblicher Ort für Spieldaten des Benutzers.
@@ -85,7 +97,7 @@ impl Duty {
             }
         };
         let cursor = roster.current.unwrap_or(0);
-        Duty { roster, path, pilot: None, cursor, mode }
+        Duty { roster, path, pilot: None, cursor, mode, preset: Preset::default() }
     }
 
     fn save(&self) {
@@ -215,7 +227,10 @@ impl Duty {
                 match slot {
                     None => self.mode = Mode::Name(String::new()),
                     Some(p) if p.status == Status::Active => {
-                        let s = p.settings.clone();
+                        let mut s = p.settings.clone();
+                        let preset = std::mem::take(&mut self.preset);
+                        s.conflict = preset.conflict.unwrap_or(s.conflict);
+                        s.region = preset.region.unwrap_or(s.region);
                         (self.pilot, self.roster.current) = (Some(self.cursor), Some(self.cursor));
                         self.save();
                         return Some(s);
@@ -235,6 +250,33 @@ impl Duty {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Die Kommandozeile geht beim ersten gewählten Piloten vor, danach
+    /// gelten wieder seine Einstellungen.
+    #[test]
+    fn preset_applies_once() {
+        let mut duty = Duty::load(Some("gibt/es/nicht.ron".into()));
+        duty.path = None;
+        let own = Settings { conflict: Conflict::Limited, region: "A".into(), ..Settings::default() };
+        duty.roster.slots[0] = Some(Pilot::new("GOOSE", own.clone()));
+        duty.preset = Preset { conflict: Some(Conflict::ColdWar), region: None };
+        let ok = Keys {
+            up: false,
+            down: false,
+            ok: true,
+            enter: false,
+            escape: false,
+            backspace: false,
+            replace: false,
+            text: String::new(),
+            hit: None,
+            click: false,
+        };
+        let config = SimConfig::new(1);
+        let first = duty.input(&ok, &config);
+        assert_eq!(first, Some(Settings { conflict: Conflict::ColdWar, ..own.clone() }));
+        assert_eq!(duty.input(&ok, &config), Some(own));
+    }
 
     /// Eine fehlende Datei entsteht beim Speichern; eine unlesbare (defektes
     /// RON, kein UTF-8) bleibt, wie sie ist, und das Spiel meldet es.

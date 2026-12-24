@@ -67,7 +67,8 @@ cargo run --release -p f29-app -- --no-sound
 cargo run --release -p f29-app -- --loadout fall,fall,agm,arm
 # Regelset: Kalter Krieg (nur Aufklärung; Gegner feuern nur über feindlichem
 # Gebiet; angreifen nur, was uns entdeckt hat), begrenzter Konflikt oder
-# offener Krieg (Standard)
+# offener Krieg (Standard); im Menü gilt --rules wie --region für den ersten
+# gewählten Piloten und geht vor seinen gespeicherten Einstellungen
 cargo run --release -p f29-app -- --rules cold
 # Dienstplan aus einer anderen Datei (Standard: roster.ron im Datenordner des
 # Benutzers, unter Linux ~/.local/share/f29-silent-sniper/)
@@ -132,7 +133,7 @@ Klammern.
 | Tab | 11 | Rechtes MFD: nächste Seite (Mission → Ziel → Waffenkamera → Waffen → Triebwerk → Horizont → Systeme) |
 | Shift+Y / Shift+X (US `Z` / `X`) | | Zeitraffer weiter (1× → 2× → 4× → 1×) / aus; endet bei Fahrwerk, Raketenstart, steigender Alarmstufe, Treffer |
 | Shift+F10 | | Schleudersitz (bis 450 kt und 60° Quer-/Längsneigung; das Gebiet entscheidet: gerettet, Zwischenfall, gefangen) |
-| Alt+P, P | | Pause |
+| Alt+P, P | | Pause (das Flugzeug lässt sich so lange nicht bedienen) |
 | Esc, Alt+Q | | Beenden (Flug wird als Replay gesichert; vor dem Dienstplan beendet, zählt der Einsatz nicht) |
 
 Ohne Gegenstück im Original:

@@ -245,6 +245,11 @@ impl Theater {
         if t.airfields.first().is_none_or(|a| a.kind != AirfieldKind::Home) {
             return Err(TheaterError("der erste Flugplatz muss die eigene Basis sein".into()));
         }
+        let airfields = t.airfields.iter().map(|a| (&a.name, [a.north, a.east, a.heading_deg]));
+        let objects = t.objects.iter().map(|o| (&o.name, [o.north, o.east, o.heading_deg]));
+        if let Some((name, _)) = airfields.chain(objects).find(|(_, v)| !v.iter().all(|x| x.is_finite())) {
+            return Err(TheaterError(format!("{name}: Lage oder Richtung ist keine endliche Zahl")));
+        }
         Ok(t)
     }
 
@@ -443,6 +448,21 @@ mod tests {
         assert_eq!(back.ground(3, 8), Ground::Plain);
         assert_eq!(back.side(GRID_N - 1, GRID_N - 1), Side::Hostile);
         assert_eq!(back.side(GRID_N - 1, GRID_N - 2), Side::Neutral);
+    }
+
+    /// RON kennt `NaN` und `inf`; als Lage oder Richtung sind sie ungültig.
+    #[test]
+    fn positions_must_be_finite() {
+        for (k, bad) in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY].into_iter().enumerate() {
+            let mut t = Theater::builtin().clone();
+            let o = &mut t.objects[5];
+            *[&mut o.north, &mut o.east, &mut o.heading_deg][k] = bad;
+            let e = Theater::parse(&t.to_text()).expect_err("ungültig");
+            assert!(e.0.contains(&t.objects[5].name), "{e}");
+        }
+        let mut t = Theater::builtin().clone();
+        t.airfields[0].north = f64::NAN;
+        assert!(Theater::parse(&t.to_text()).is_err());
     }
 
     /// Ein Ordner liefert seine lesbaren Gebiete nach Name und meldet die

@@ -244,6 +244,13 @@ enum OneShot {
     Shutter { t: f32 },
 }
 
+impl OneShot {
+    /// Ist das die Ansage `sample`?
+    fn is_sample(&self, sample: &Arc<[f32]>) -> bool {
+        matches!(self, OneShot::Sample { data, .. } if Arc::ptr_eq(data, sample))
+    }
+}
+
 /// Der Synthesizer. Ein Exemplar pro Datenstrom.
 #[derive(Debug)]
 pub struct Synth {
@@ -483,10 +490,21 @@ impl Synth {
         if !input.pull_up_warning && !input.over_g_warning {
             self.pull_up_timer = 0.0;
         }
+        // „PULL UP“ wartet nicht auf den Takt von „OVER G“, es löst ihn ab.
+        if input.pull_up_warning && !self.input.pull_up_warning && !self.speaks(&self.pull_up) {
+            let over_g = self.over_g.clone();
+            self.shots.retain(|s| !s.is_sample(&over_g));
+            self.pull_up_timer = 0.0;
+        }
         self.prev_gear = input.gear;
         self.prev_flaps = input.flaps;
         self.prev_airbrake = input.airbrake;
         self.input = input;
+    }
+
+    /// Läuft diese Ansage gerade?
+    fn speaks(&self, sample: &Arc<[f32]>) -> bool {
+        self.shots.iter().any(|s| s.is_sample(sample))
     }
 
     /// Füllt `out` mit Mono-Samples (−1..1).
@@ -875,6 +893,28 @@ mod tests {
         let both = first_sample(AudioInput { over_g_warning: true, pull_up_warning: true, ..flying(0.6) });
         assert_eq!(both, Some(s.pull_up.len()));
         assert_ne!(s.over_g.len(), s.pull_up.len());
+    }
+
+    /// Kommt „PULL UP“ während oder kurz nach „OVER G“, spricht es sofort
+    /// und allein; flackert die Warnung, beginnt es nicht von vorn.
+    #[test]
+    fn pull_up_replaces_over_g_at_once() {
+        let over_g = AudioInput { over_g_warning: true, ..flying(0.6) };
+        let both = AudioInput { pull_up_warning: true, ..over_g };
+        for wait in [0.05, 1.2] {
+            let mut s = Synth::new();
+            s.set_input(flying(0.6));
+            run(&mut s, 0.1);
+            s.set_input(over_g);
+            run(&mut s, wait);
+            s.set_input(both);
+            run(&mut s, 0.05);
+            assert!(s.speaks(&s.pull_up) && !s.speaks(&s.over_g), "nach {wait} s");
+            s.set_input(over_g);
+            s.set_input(both);
+            run(&mut s, 0.02);
+            assert_eq!(s.shots.iter().filter(|x| x.is_sample(&s.pull_up)).count(), 1);
+        }
     }
 
     #[test]

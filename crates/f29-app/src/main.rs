@@ -88,11 +88,15 @@ fn main() {
         }
     }
     let region = arg(&args, "--region");
+    let mut preset = roster::Preset::default();
     match region
         .as_ref()
         .map_or(theaters.first(), |r| theaters.iter().find(|t| t.name.eq_ignore_ascii_case(r)))
     {
-        Some(t) => config.theater = t.clone(),
+        Some(t) => {
+            config.theater = t.clone();
+            preset.region = region.is_some().then(|| t.name.clone());
+        }
         None => {
             let names: Vec<&str> = theaters.iter().map(|t| t.name.as_str()).collect();
             eprintln!("Gebiet {} unbekannt; vorhanden: {}", region.unwrap_or_default(), names.join(", "));
@@ -117,7 +121,7 @@ fn main() {
     // Regelset (Konfliktlage): Kalter Krieg, begrenzter Konflikt, offener Krieg.
     if let Some(text) = arg(&args, "--rules") {
         match f29_core::rules::Conflict::from_code(&text) {
-            Some(c) => config.spawn.conflict = c,
+            Some(c) => (config.spawn.conflict, preset.conflict) = (c, Some(c)),
             None => eprintln!("--rules: cold, limited oder war erwartet"),
         }
     }
@@ -155,7 +159,8 @@ fn main() {
     };
     let mut app = App::new();
     // Dienstplan: aus `--roster DATEI` oder dem Datenordner des Benutzers.
-    let duty = roster::Duty::load(arg(&args, "--roster").map(Into::into));
+    let mut duty = roster::Duty::load(arg(&args, "--roster").map(Into::into));
+    duty.preset = preset;
     app.insert_resource(ClearColor(view::sky_color())).insert_resource(view_settings).insert_resource(duty);
     if volume > 0.0 {
         app.add_plugins(DefaultPlugins.set(window))

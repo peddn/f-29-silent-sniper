@@ -133,7 +133,7 @@ pub fn check(theater: &Theater) -> Report {
                     .into(),
             ),
             AirfieldKind::Enemy => {
-                if a.mig21 + a.mig29 == 0 {
+                if (a.mig21, a.mig29) == (0, 0) {
                     note(hint, item, "feindlicher Horst ohne Jäger".into());
                 }
                 if side(&r.center) == Side::Friendly {
