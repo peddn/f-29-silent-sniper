@@ -12,7 +12,7 @@ use crate::mesh::MeshData;
 use crate::palette;
 use f29_core::DVec3;
 use f29_world::noise::fbm;
-use f29_world::{Surface, Terrain};
+use f29_world::{MESH_SPACING_M, Surface, Terrain};
 
 /// Kantenlänge einer Kachel in Metern.
 pub const CHUNK_SIZE: f64 = 2_048.0;
@@ -55,7 +55,8 @@ pub enum Lod {
 impl Lod {
     pub fn cells(self) -> usize {
         match self {
-            Lod::High => 32,
+            // Auf diesem Netz rechnet auch die Kollision.
+            Lod::High => (CHUNK_SIZE / MESH_SPACING_M) as usize,
             Lod::Medium => 16,
             Lod::Low => 8,
         }
@@ -195,6 +196,34 @@ mod tests {
             assert!(m.positions.iter().flatten().all(|v| v.is_finite()));
             assert!(m.colors.iter().flatten().all(|v| (0.0..=1.0).contains(v)));
         }
+    }
+
+    /// In der Nähe liegt das Kollisionsgelände genau auf den gezeichneten
+    /// Dreiecken, auch im Gebirge: kein Aufprall auf unsichtbare Grate.
+    #[test]
+    fn collision_lies_on_the_visible_mesh() {
+        use f29_world::Ground;
+        let t = Terrain::from_theater(f29_world::Theater::builtin());
+        let mountains =
+            (-120..120).flat_map(|n| (-120..120).map(move |e| ChunkKey { north: n, east: e })).filter(|k| {
+                let o = k.origin_ned();
+                t.ground_at(o.x + CHUNK_SIZE * 0.5, o.y + CHUNK_SIZE * 0.5) == Some(Ground::Mountains)
+            });
+        let mut steepest = 0.0_f64;
+        for key in mountains.step_by(97).take(8) {
+            let o = key.origin_ned();
+            let m = build_chunk(&t, key, Lod::High);
+            for p in m.positions[..2 * Lod::High.cells().pow(2) * 3].chunks(3) {
+                // Punkt im Dreieck, näher an der ersten Ecke
+                let at =
+                    |k: usize| f64::from(p[0][k]) * 0.6 + f64::from(p[1][k]) * 0.3 + f64::from(p[2][k]) * 0.1;
+                let (north, east) = (o.x - at(2), o.y + at(0));
+                let d = (t.elevation(north, east) - at(1)).abs();
+                assert!(d < 0.01, "{d} m neben dem Bild bei {north}, {east}");
+                steepest = steepest.max((at(1) - f64::from(p[0][1])).abs());
+            }
+        }
+        assert!(steepest > 20.0, "kein steiles Gelände geprüft: {steepest}");
     }
 
     #[test]

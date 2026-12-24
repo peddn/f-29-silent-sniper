@@ -510,8 +510,11 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
 - **Original:** handgebaute Einsatzgebiete.
 - **Referenzstelle:** keine; wir übernehmen weder Karten noch Geländedaten.
 - **Unser Design:** `crates/f29-world/src/lib.rs`. Die Höhe ist eine
-  deterministische Funktion von Gebiet und Ort, für Kollision, Sichtlinien und
-  Darstellung identisch ausgewertet. Das Grobraster der Gebietsdatei (M-031) gibt je
+  deterministische Funktion von Gebiet und Ort. Kollision, Radarhöhe, Sichtlinien
+  und Waffen rechnen auf dem Netz, das in der Nähe zu sehen ist
+  (`Terrain::elevation`, Dreiecke zwischen Punkten alle 64 m, `MESH_SPACING_M`):
+  Niemand zerschellt an einem Grat, den das Bild nicht zeigt. Ab 5 km zeichnet das
+  Bild gröber. Das Grobraster der Gebietsdatei (M-031) gibt je
   Zelle Meer, Ebene, Hügel oder Gebirge vor, weich gemischt und verzerrt abgefragt
   (natürliche Küsten); Gradientenrauschen (fBm) und Grat-Rauschen für Gebirgszüge
   formen die Feinheiten, dazu Strand, Wald, Fels und Schnee. Ohne Gebiet reines

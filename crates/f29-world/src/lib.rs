@@ -5,9 +5,10 @@
 //! Grobraster des Gebiets gibt die Großform vor (Meer, Ebene, Hügel,
 //! Gebirge), deterministisches Rauschen die Feinheiten. Ohne Gebiet
 //! ([`Terrain::new`]) ist es reines Rauschen. Simulation
-//! (Kollision, Radarhöhe, Sichtlinien) und Darstellung (Meshes)
-//! werten exakt dieselbe Funktion aus, daher gibt es keine Abweichung
-//! zwischen dem, was man sieht, und dem, womit man kollidiert.
+//! (Kollision, Radarhöhe, Sichtlinien) rechnet auf dem Netz, das die
+//! Darstellung in der Nähe zeichnet ([`Terrain::elevation`],
+//! [`MESH_SPACING_M`]), daher gibt es keine Abweichung zwischen dem, was man
+//! sieht, und dem, womit man kollidiert.
 //!
 //! Koordinaten: `x` = Nord, `y` = Ost in Metern (wie das NED-System im
 //! Simulationskern); Höhen in Metern über dem Meeresspiegel.
@@ -29,6 +30,12 @@ use noise::{fbm, mix64, ridged, smoothstep};
 
 /// Höhe des Meeresspiegels in Metern.
 pub const SEA_LEVEL_M: f64 = 0.0;
+
+/// Punktabstand des feinsten Geländenetzes (m): Zwischen den Punkten sind
+/// Bild und Kollision eben. Kleiner als die ebene Fläche neben den Bahnen,
+/// sonst wären sie nicht mehr eben.
+pub const MESH_SPACING_M: f64 = 64.0;
+const _: () = assert!(MESH_SPACING_M * std::f64::consts::SQRT_2 < airfield::FLAT_SIDE_M);
 
 /// Oberflächenklasse für Darstellung und Zielplatzierung.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -299,7 +306,8 @@ impl Terrain {
         let [base, mountain, hill] = g.mix(wx, wy, |k| g.cells[k]);
         let detail = fbm(self.s_continent, x / GRID_DETAIL_SCALE, y / GRID_DETAIL_SCALE, 4) * GRID_DETAIL_M;
         let rs = p.ridge_scale;
-        let r = ridged(self.s_ridge, x / rs, y / rs, 5);
+        // Grate nur rechnen, wo es Gebirge gibt.
+        let r = if mountain > 0.0 { ridged(self.s_ridge, x / rs, y / rs, 5) } else { 0.0 };
         let hs = p.hill_scale;
         let hills = fbm(self.s_hill, x / hs, y / hs, 4) * p.hill_amplitude * hill;
         base + detail + mountain * r * r * p.mountain_height + hills
@@ -320,16 +328,36 @@ impl Terrain {
         p.continent_amplitude.abs() + p.base_height + p.mountain_height.abs() + p.hill_amplitude.abs() + 50.0
     }
 
-    /// Kollisionshöhe: Boden oder Wasseroberfläche, je nachdem was höher ist.
-    pub fn elevation(&self, x: f64, y: f64) -> f64 {
+    /// Höhe eines Netzpunkts: Boden oder Wasseroberfläche, je nachdem was
+    /// höher ist.
+    fn vertex(&self, x: f64, y: f64) -> f64 {
         self.ground_height(x, y).max(SEA_LEVEL_M)
     }
 
-    /// Oberflächennormale der Kollisionsfläche als `[x, y, up]`, normiert.
+    /// Kollisionshöhe: Höhe des gezeichneten Netzes in der Nähe, also auf
+    /// denselben Dreiecken wie die Kacheln (Zellen von [`MESH_SPACING_M`],
+    /// geteilt von Südwest nach Nordost).
+    pub fn elevation(&self, x: f64, y: f64) -> f64 {
+        let (u, v) = (x / MESH_SPACING_M, y / MESH_SPACING_M);
+        let (i, j) = (u.floor(), v.floor());
+        let (fi, fj) = (u - i, v - j);
+        let h = |di: f64, dj: f64| self.vertex((i + di) * MESH_SPACING_M, (j + dj) * MESH_SPACING_M);
+        let (sw, ne) = (h(0.0, 0.0), h(1.0, 1.0));
+        if fj >= fi {
+            let se = h(0.0, 1.0);
+            sw + (se - sw) * fj + (ne - se) * fi
+        } else {
+            let nw = h(1.0, 0.0);
+            sw + (nw - sw) * fi + (ne - nw) * fj
+        }
+    }
+
+    /// Normale der genauen Bodenform als `[x, y, up]`, normiert (für die
+    /// Oberflächenklassen).
     pub fn normal(&self, x: f64, y: f64) -> [f64; 3] {
         const EPS: f64 = 8.0;
-        let dhdx = (self.elevation(x + EPS, y) - self.elevation(x - EPS, y)) / (2.0 * EPS);
-        let dhdy = (self.elevation(x, y + EPS) - self.elevation(x, y - EPS)) / (2.0 * EPS);
+        let dhdx = (self.vertex(x + EPS, y) - self.vertex(x - EPS, y)) / (2.0 * EPS);
+        let dhdy = (self.vertex(x, y + EPS) - self.vertex(x, y - EPS)) / (2.0 * EPS);
         let len = (dhdx * dhdx + dhdy * dhdy + 1.0).sqrt();
         [-dhdx / len, -dhdy / len, 1.0 / len]
     }
@@ -405,7 +433,7 @@ impl Terrain {
             for i in 0..=n as i64 {
                 let x = (ix0 + i) as f64 * spacing;
                 let y = (iy0 + j) as f64 * spacing;
-                out.push(self.elevation(x, y));
+                out.push(self.vertex(x, y));
             }
         }
         out
@@ -664,16 +692,23 @@ mod tests {
         }
     }
 
+    /// Wasser ist eben; nur in den Netzzellen am Ufer steigt es zum Land an.
     #[test]
     fn water_has_flat_elevation() {
         let t = Terrain::new(9);
+        let near = [-MESH_SPACING_M, 0.0, MESH_SPACING_M];
+        let mut open = 0;
         for i in -60..60 {
             for j in -60..60 {
-                let (x, y) = (f64::from(i) * 2_000.0, f64::from(j) * 2_000.0);
-                if t.surface(x, y) == Surface::Water {
+                let (x, y) = (f64::from(i) * 2_010.0, f64::from(j) * 2_010.0);
+                let wet = |dx: f64, dy: f64| t.ground_height(x + dx, y + dy) < -30.0;
+                assert!(t.elevation(x, y) >= SEA_LEVEL_M);
+                if near.iter().all(|&dx| near.iter().all(|&dy| wet(dx, dy))) {
                     assert_eq!(t.elevation(x, y), SEA_LEVEL_M);
+                    open += 1;
                 }
             }
         }
+        assert!(open > 100, "zu wenig Wasser geprüft: {open}");
     }
 }

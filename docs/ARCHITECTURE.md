@@ -127,7 +127,8 @@ geschrieben – ein Fehler wird so nie verdeckt.
   2D-Overlay-Kamera (eigener Render-Layer) für HUD und Instrumente.
 - **Gelände:** Kacheln à 2048 m in drei Detailstufen (32/16/8 Zellen) bis 26 km
   Sichtweite. Sie werden im `AsyncComputeTaskPool` erzeugt; Schürzen verdecken Spalten
-  zwischen Detailstufen.
+  zwischen Detailstufen. Auf der feinsten Stufe (Punkte alle 64 m) rechnet auch
+  die Simulation (`Terrain::elevation`), Bild und Kollision stimmen dort überein.
 - **Beleuchtung** ist in die Vertexfarben eingebacken (Lambert, flach), Materialien sind
   unbeleuchtet und ohne Tonemapping. Der Look hängt so nicht von Belichtungsparametern
   der Engine ab.

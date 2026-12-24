@@ -281,7 +281,7 @@ fn laser_bomb_falls_ballistic_when_the_designation_ends() {
 #[test]
 fn laser_bomb_needs_energy_to_reach_the_target() {
     let (mut sim, target) =
-        (1..=20_u64).find_map(|s| lined_up_at(s, TargetClass::Soft, 14_000.0, 900.0, lgb())).expect("Anflug");
+        (1..=20_u64).find_map(|s| lined_up_at(s, TargetClass::Soft, 12_000.0, 500.0, lgb())).expect("Anflug");
     assert_eq!(sim.flight_data().target.and_then(|t| t.zone), Some(LaunchZone::Locked));
     let events = shoot(&mut sim);
     assert!(sim.targets()[target].is_intact(), "{events:?}");
