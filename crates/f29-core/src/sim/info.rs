@@ -1077,7 +1077,10 @@ impl Sim {
                             (format!("{} LOCK {}", kind.label(), name(target)), self.targets[target].civilian)
                         }
                         WeaponEvent::LaserLost { kind, .. } => (format!("{} LASER LOST", kind.label()), true),
-                        WeaponEvent::Impact { kind, result, .. } => match result {
+                        WeaponEvent::Impact { kind, result: ImpactResult::Ground, .. } => {
+                            (format!("{} MISSED", kind.label()), false)
+                        }
+                        WeaponEvent::Impact { result, .. } | WeaponEvent::SideHit(result) => match result {
                             ImpactResult::Destroyed { target: i, .. } if self.targets[i].civilian => {
                                 (format!("CIVILIAN {} DESTROYED", name(i)), true)
                             }
@@ -1089,7 +1092,7 @@ impl Sim {
                             }
                             ImpactResult::Damaged(i) => (format!("{} DAMAGED", name(i)), false),
                             ImpactResult::Ineffective(i) => (format!("INEFFECTIVE ON {}", name(i)), true),
-                            ImpactResult::Ground => (format!("{} MISSED", kind.label()), false),
+                            ImpactResult::Ground => return None,
                         },
                     },
                     Event::Radar(e) => match e {

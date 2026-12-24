@@ -11,7 +11,7 @@
 //! Gleitkomma-Ausdrücke nicht eigenmächtig zu FMA, daher ist das Ergebnis auf
 //! allen 64-Bit-Zielen mit IEEE-754-Hardware identisch.
 //!
-//! **Regel für den Simulationskern:** Kein `f64::sin/cos/tan/atan2/exp/ln/powf`
+//! **Regel für den Simulationskern:** Kein `f64::sin/cos/tan/atan2/hypot/exp/ln/powf`
 //! – immer die Funktionen aus diesem Modul. `sqrt` ist erlaubt.
 //!
 //! Genauigkeit: wenige ULP, mehr als genug für die Simulation.
@@ -239,6 +239,11 @@ pub fn powf(x: f64, y: f64) -> f64 {
         return if x == 0.0 && y > 0.0 { 0.0 } else { f64::NAN };
     }
     exp(y * ln(x))
+}
+
+/// Länge von (x, y) – `f64::hypot` gehört auch zur Mathe-Bibliothek.
+pub fn hypot(x: f64, y: f64) -> f64 {
+    (x * x + y * y).sqrt()
 }
 
 /// Winkel auf [0, 2π) normieren.

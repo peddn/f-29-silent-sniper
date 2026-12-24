@@ -1,5 +1,6 @@
 //! Navigationspunkte (Steerpoints) einer Route und Planquadrate.
 
+use crate::detmath;
 use f29_world::Runway;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -28,7 +29,7 @@ impl Steerpoint {
 
 /// Länge der Route über alle Steuerpunkte (m, waagerecht).
 pub fn route_length_m(route: &[Steerpoint]) -> f64 {
-    route.windows(2).map(|w| (w[1].north - w[0].north).hypot(w[1].east - w[0].east)).sum()
+    route.windows(2).map(|w| detmath::hypot(w[1].north - w[0].north, w[1].east - w[0].east)).sum()
 }
 
 /// Halbe Kantenlänge eines Gebiets (m).

@@ -11,10 +11,11 @@
 //! ```
 
 use f29_core::autopilot::{AIM_POINT_M, Approach, Autopilot, GLIDE_SLOPE};
-use f29_core::controls::flags;
+use f29_core::controls::{flags, weapon_flags};
 use f29_core::replay::Replay;
 use f29_core::sim::{Spawn, SpawnKind};
 use f29_core::{ControlFrame, DT, Sim, SimConfig};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 /// Erzeugt einen abwechslungsreichen, aber reproduzierbaren Flug.
@@ -97,6 +98,67 @@ fn scripted_landing(seed: u64) -> Replay {
     replay
 }
 
+/// Gefecht am feindlichen Horst, voll sichtbar und unverwundbar: SAM- und
+/// Jägerraketen, Bomben, Lenkwaffe, Kanonen, Täuschkörper und Störer. Der
+/// Autopilot steuert nur mit 10 Hz, das hält die Datei klein.
+fn scripted_combat(seed: u64) -> Replay {
+    let base = Sim::new(SimConfig::new(seed)).terrain().runways()[1].center;
+    let spawn = Spawn {
+        north: base[0] - 20_000.0,
+        east: base[1],
+        altitude: 2_500.0,
+        heading: 0.0,
+        loadout: f29_core::weapons::Loadout::parse("fall,aim120,agm,chute"),
+        visible: true,
+        invulnerable: true,
+        ..Spawn::default()
+    };
+    let mut sim = Sim::new(SimConfig::with(seed, spawn));
+    let mut replay = Replay::new(sim.config().clone());
+    let mut ap = Autopilot::new(2_500.0, 0.0, 220.0);
+    let mut c = ControlFrame::default();
+    let mut seen = BTreeSet::new();
+    for t in 0..(150 * f29_core::TICK_HZ) {
+        if t % 12 == 0 {
+            // Nach dem Anflug im Kreis über dem Horst bleiben.
+            if t > 6_000 {
+                ap.target_heading = f29_core::detmath::wrap_two_pi(f64::from(t) * 0.000_5);
+            }
+            c = ap.control(sim.spec(), &sim.flight_data(), 12.0 * DT);
+        }
+        let press = match t % 600 {
+            0 => weapon_flags::NEXT_BAY,
+            60 => weapon_flags::PICK_AIR,
+            120 | 360 => weapon_flags::RELEASE,
+            300 => weapon_flags::CHAFF,
+            420 => weapon_flags::FLARE,
+            480..540 => weapon_flags::GUN,
+            _ => 0,
+        };
+        let once = match t {
+            1 => weapon_flags::BAY_DOORS,
+            9_000 | 12_000 => weapon_flags::ECM,
+            15_000 => weapon_flags::IR_JAMMER,
+            _ => 0,
+        };
+        let mut frame = c.with_weapons(press | once);
+        if t % 600 == 60 {
+            frame.flags |= ControlFrame::look_flags(1);
+        }
+        sim.step(frame);
+        replay.push(frame);
+        for (_, e) in sim.events().iter().rev().take_while(|(k, _)| *k == sim.tick()) {
+            let name = format!("{e:?}");
+            seen.insert(name.split([' ', '{']).next().unwrap().to_string());
+        }
+    }
+    for e in ["SamLaunch", "AirLaunch", "Released", "Impact", "Decoyed", "Hit"] {
+        assert!(seen.iter().any(|s| s.contains(e)), "Golden-Gefecht ohne {e}: {seen:?}");
+    }
+    replay.final_hash = Some(sim.state_hash());
+    replay
+}
+
 fn check_golden(name: &str, fresh: Replay) {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden").join(name);
     if std::env::var_os("F29_BLESS").is_some() {
@@ -121,6 +183,11 @@ fn check_golden(name: &str, fresh: Replay) {
 #[test]
 fn golden_landing_replay() {
     check_golden("landing.replay", scripted_landing(0x0F29));
+}
+
+#[test]
+fn golden_combat_replay() {
+    check_golden("combat.replay", scripted_combat(0x0F29));
 }
 
 #[test]

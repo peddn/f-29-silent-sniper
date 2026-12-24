@@ -9,6 +9,7 @@
 //! Konfliktstufe). Route: Start → Primärziel → Sekundärziel → Landeplatz.
 //! Dazu eine vorgeschlagene Beladung (Kamera für Aufklärung).
 
+use crate::detmath;
 use crate::nav::Steerpoint;
 use crate::rng::Pcg32;
 use crate::rules::Conflict;
@@ -118,7 +119,7 @@ impl Mission {
 }
 
 fn dist(a: [f64; 2], t: &Target) -> f64 {
-    (t.north - a[0]).hypot(t.east - a[1])
+    detmath::hypot(t.north - a[0], t.east - a[1])
 }
 
 /// Startbasis: Index der Heimatbahn und ihre Mitte.

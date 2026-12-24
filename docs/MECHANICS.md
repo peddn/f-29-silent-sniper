@@ -572,7 +572,8 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     Harpoon nur gegen Schiffe; gehärtete Ziele M-012, Kanone M-016.
   - **Kritischer Treffer:** Ein voller Bombentreffer (M-011) zerstört zu 1 %
     sicher – mit Glück reicht eine Bombe für die Brücke. Schaden unter 0,05 zählt
-    nicht; jedes Ziel im Wirkradius zählt für sich, keine Sekundärexplosionen.
+    nicht; jedes Ziel im Wirkradius zählt für sich – auch in Meldungen,
+    Flugprotokoll, Einsatzregeln und Wertung –, keine Sekundärexplosionen.
 - **Abweichungen:** eigene Klassen; Bomben mit Schaden pro Treffer (Wunsch des
   Spielers) und kritischen Treffern; wirkungslose Ziele bleiben wählbar
   („NO EFF“), der Rahmen hat feste Größe (M-017); die Kanone hat keine

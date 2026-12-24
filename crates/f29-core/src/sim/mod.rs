@@ -691,12 +691,13 @@ impl Sim {
                         }
                     }
                 }
-                Event::Weapon(WeaponEvent::Impact {
-                    result: ImpactResult::Destroyed { target: i, .. } | ImpactResult::Damaged(i),
-                    ..
-                }) => {
+                Event::Weapon(WeaponEvent::Impact { result, .. } | WeaponEvent::SideHit(result)) => {
+                    let (ImpactResult::Destroyed { target: i, .. } | ImpactResult::Damaged(i)) = result
+                    else {
+                        continue;
+                    };
                     ground.push(i);
-                    if !self.targets[i].is_intact() {
+                    if matches!(result, ImpactResult::Destroyed { .. }) {
                         log.push(LogEntry::Destroyed(i));
                     }
                 }
@@ -734,7 +735,7 @@ impl Sim {
             for k in 1..self.route.len().saturating_sub(1) {
                 let sp = &self.route[k];
                 if self.logged(LogEntry::Waypoint(k)).is_none()
-                    && (sp.north - p.x).hypot(sp.east - p.y) < WAYPOINT_REACHED_M
+                    && detmath::hypot(sp.north - p.x, sp.east - p.y) < WAYPOINT_REACHED_M
                 {
                     log.push(LogEntry::Waypoint(k));
                 }
@@ -875,7 +876,7 @@ impl Sim {
             let kind = f.spec().missile;
             if f.airborne()
                 && f.contact_tick == Some(self.tick)
-                && ahead >= fighters::LAUNCH_CONE_RAD.cos()
+                && ahead >= detmath::cos(fighters::LAUNCH_CONE_RAD)
                 && to.length() <= kind.spec().max_range_m * f.skill.spec().launch_share
             {
                 self.munitions.launch_air(
@@ -902,7 +903,7 @@ impl Sim {
             let aimed = allowed
                 && f.mode == fighters::Mode::Pursue
                 && to.length() < fighters::GUN_RANGE_M
-                && nose.dot(to.normalize_or_zero()) >= fighters::GUN_CONE_RAD.cos();
+                && nose.dot(to.normalize_or_zero()) >= detmath::cos(fighters::GUN_CONE_RAD);
             let burst = (f.skill.spec().burst_s / DT) as u64;
             let cycle = burst + (fighters::BURST_PAUSE_S / DT) as u64;
             if aimed && f.burst_tick.is_none_or(|t| self.tick >= t + cycle) {
@@ -1600,6 +1601,40 @@ mod tests {
         assert_eq!(touch(Landings::Easy, max * 1.6, true), Err(CrashCause::GearCollapse));
         assert_eq!(touch(Landings::Realistic, 1.0, false), Err(CrashCause::GearUp));
         assert!(touch(Landings::NoCrash, max * 3.0, false).is_ok());
+    }
+
+    /// Eine Bombe zwischen zwei Zielen zerstört beide: Beide stehen im
+    /// Protokoll, das weiter entfernte Primärziel zählt.
+    #[test]
+    fn one_bomb_logs_every_target_it_destroys() {
+        let mut sim = Sim::new(SimConfig::new(3));
+        sim.mission.tasks = [Task::Attack; 2];
+        let goals = [sim.mission.primary, sim.mission.secondary];
+        let p = goals[0].unwrap();
+        let o =
+            (0..sim.targets.len()).find(|&i| !goals.contains(&Some(i)) && !sim.targets[i].civilian).unwrap();
+        // 125 m auseinander, die Bombe fällt etwas näher am Nachbarn.
+        let (north, east, elevation) = (sim.targets[p].north, sim.targets[p].east, sim.targets[p].elevation);
+        for (i, class, dn) in [(p, TargetClass::Bridge, 0.0), (o, TargetClass::ShipLarge, 125.0)] {
+            let t = &mut sim.targets[i];
+            (t.class, t.north, t.east, t.elevation, t.damage) = (class, north + dn, east, elevation, 0.99);
+        }
+        let at = DVec3::new(north + 64.0, east, -elevation - 20.0);
+        let mut bomb = weapons::Weapon::launched(
+            99,
+            WeaponKind::FreeFall,
+            &weapons::Launch { position: at, velocity: DVec3::Z * 200.0, ..launch!(sim) },
+        );
+        (bomb.position, bomb.velocity) = (at, DVec3::Z * 200.0);
+        sim.munitions.in_flight.push(bomb);
+        for _ in 0..30 {
+            sim.step(ControlFrame::default());
+        }
+        for i in [p, o] {
+            let n = sim.log.iter().filter(|(_, e)| *e == LogEntry::Destroyed(i)).count();
+            assert_eq!(n, 1, "{:?}", sim.log);
+        }
+        assert_eq!(sim.score().lines.iter().map(|l| l.points).max(), Some(score::PRIMARY));
     }
 
     /// Radar (M-020): Mitten im Hügelland verkürzt das Gelände die Reichweite
