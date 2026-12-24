@@ -16,7 +16,8 @@ Editor: `cargo run -p f29-editor -- DATEI.ron` ([`KARTENEDITOR.md`](KARTENEDITOR
   anderen. Unlesbare Dateien meldet es mit Pfad und Fehler auf der Konsole
   und lässt sie aus.
 - Im Menü (REGION) stehen die Gebiete nach Name sortiert, höchstens vier.
-  `--region NAME` startet direkt in einem Gebiet (Groß-/Kleinschreibung egal).
+  `--region NAME` startet direkt in einem Gebiet (Groß-/Kleinschreibung egal),
+  im Menü beim ersten gewählten Piloten.
 - Findet das Spiel keine Datei, nimmt es das eingebaute Testgebiet
   TEST RANGE (`data/test/test_range.ron`, siehe unten).
 - Replays speichern Name und Prüfsumme des Gebiets. Ein Replay lässt sich

@@ -41,6 +41,33 @@ impl Actions {
     }
 }
 
+impl Action {
+    /// Bedient das Flugzeug (statt Ansicht, Anzeigen und Programm).
+    fn flies(self) -> bool {
+        use Action::*;
+        matches!(
+            self,
+            Gun | Fire
+                | NextWeapon
+                | BayDoors
+                | Chaff
+                | Flare
+                | Ecm
+                | IrJammer
+                | Eject
+                | Radar
+                | NextSteerpoint
+                | LookForward
+                | LookRight
+                | LookAft
+                | LookLeft
+                | Gear
+                | Flaps
+                | Airbrake
+        )
+    }
+}
+
 /// Umschalttaste einer Tastenkombination.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Mod {
@@ -148,9 +175,12 @@ pub fn apply_actions(
     };
     for (action, pressed, held) in std::mem::take(&mut actions.0) {
         match action {
-            Action::Gun => pilot.gun |= held,
             // Nach dem Missionsende blättert der Auslöser die Nachbesprechung.
             Action::Fire if state.sim.mission_over() => view.debrief += usize::from(pressed),
+            // In der Pause bleibt das Flugzeug, wie es ist: Sonst wirkten die
+            // Tasten gesammelt beim Fortsetzen (auch der Schleudersitz).
+            a if state.paused && a.flies() => {}
+            Action::Gun => pilot.gun |= held,
             Action::Fire => {
                 pilot.trigger |= held;
                 if pressed {
@@ -214,6 +244,32 @@ pub fn apply_actions(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bevy::ecs::system::RunSystemOnce as _;
+
+    /// In der Pause bedient keine Taste das Flugzeug, auch nicht danach;
+    /// Anzeigen und die Pause selbst schon.
+    #[test]
+    fn pause_ignores_flight_controls() {
+        let mut world = World::new();
+        world.insert_resource(SimState::new(f29_core::SimConfig::new(1)));
+        world.init_resource::<Actions>();
+        world.init_resource::<PilotInput>();
+        world.init_resource::<ViewSettings>();
+        world.init_resource::<MfdView>();
+        world.init_resource::<Messages<AppExit>>();
+        let mut press = |a: Action| {
+            world.resource_mut::<Actions>().push(a, true, false);
+            world.run_system_once(apply_actions).unwrap();
+            let p = world.resource::<PilotInput>();
+            (p.weapons, p.gear, world.resource::<SimState>().paused, world.resource::<ViewSettings>().wide)
+        };
+        assert_eq!(press(Action::Pause), (0, false, true, false));
+        assert_eq!(press(Action::Eject), (0, false, true, false));
+        assert_eq!(press(Action::Gear), (0, false, true, false));
+        assert_eq!(press(Action::WideView), (0, false, true, true));
+        assert_eq!(press(Action::Pause), (0, false, false, true));
+        assert_eq!(press(Action::Eject), (weapon_flags::EJECT, false, false, true));
+    }
 
     #[test]
     fn no_key_combination_is_bound_twice() {
