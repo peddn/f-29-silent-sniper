@@ -64,8 +64,8 @@ pub(crate) fn page_bar(dl: &mut DisplayList, screen: Rect, active: RightPage) {
     }
 }
 
-/// Waffen: vier Waffenschächte (Platzhalter) als liegende Rechtecke, darunter
-/// Angaben zum gewählten Schacht. Waffen kommen mit v0.2.
+/// Waffen: vier Waffenschächte als liegende Rechtecke, darunter Angaben zum
+/// gewählten Schacht bzw. zur Kanone und die Täuschkörper.
 pub(crate) fn weapons(dl: &mut DisplayList, fd: &FlightData, screen: Rect) {
     let f = frame(screen);
     let st = &fd.stores;
@@ -80,11 +80,11 @@ pub(crate) fn weapons(dl: &mut DisplayList, fd: &FlightData, screen: Rect) {
     };
     dl.text_mid([f.x1, screen.max[1] - f.txt * 1.2], f.txt, Align::Right, state, state_ink);
 
-    // 2 × 2 Schächte, je etwa doppelt so breit wie hoch
+    // 2 × 2 Schächte, flach genug, dass die Angaben über die Seitenleiste passen
     let top = screen.max[1] - f.h * 0.13;
     let gap = f.w * 0.04;
     let bay_w = (f.x1 - f.x0 - gap) * 0.5;
-    let bay_h = bay_w * 0.42;
+    let bay_h = bay_w * 0.36;
     for (k, bay) in st.bays.iter().enumerate().take(WEAPON_STATIONS) {
         let (col, rowi) = (k % 2, k / 2);
         let x = f.x0 + col as f32 * (bay_w + gap);
@@ -249,7 +249,7 @@ pub(crate) fn engine(dl: &mut DisplayList, fd: &FlightData, screen: Rect) {
     }
 
     // Treibstoff
-    let bar = Rect { min: [f.x0, screen.min[1] + f.h * 0.13], max: [f.x1, screen.min[1] + f.h * 0.19] };
+    let bar = Rect { min: [f.x0, screen.min[1] + f.h * 0.14], max: [f.x1, screen.min[1] + f.h * 0.20] };
     fuel_bar(dl, fd, bar, f.txt);
 }
 
