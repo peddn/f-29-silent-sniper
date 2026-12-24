@@ -10,17 +10,19 @@ jeder Auflösung scharf bleibt.
 > Originals. Mechaniken werden nach Verhaltensbeschreibung nachgebaut; das Vorgehen ist
 > in [`docs/MECHANICS.md`](docs/MECHANICS.md) festgelegt und protokolliert.
 
-**Status:** v0.1 abgeschlossen: Freiflug über prozeduralem Gelände mit HUD und zwei
-MFDs, Start und Landung auf der Heimatbasis, Treibstoff, Klang.
-v0.2 (Angriff und Tarnung) abgeschlossen bis auf den Joystick-Test: Bodenziele,
-Zielerfassung, Bomben, Lenkwaffen und Kanone, feindliche Radare und Boden-Luft-Raketen,
-Schadensmodell, Täuschkörper und Störer. Als Nächstes: v0.3 (Missionen).
+**Status:** Spielbar vom Dienstplan bis zur Nachbesprechung: Aufträge mit Briefing und
+Bewaffnung, Start und Landung, Bomben, Lenkwaffen und Kanone, feindliche Radare, Raketen
+und Jäger, Wertung und Laufbahn mit Rängen und Orden. Freiflug (v0.1), Angriff und Tarnung
+(v0.2) und Luftkampf (v0.4) sind abgeschlossen. Als Nächstes: die vier Einsatzgebiete nach
+echter Geografie, dazu fehlen noch Flugzeugträger, Titelgrafik, Musik und der Test am
+echten Joystick. Bis dahin fliegt man im Testgebiet TEST RANGE. Einzelheiten in der
+[Roadmap](#roadmap).
 
 [![CI](https://github.com/peddn/f-29-silent-sniper/actions/workflows/ci.yml/badge.svg)](https://github.com/peddn/f-29-silent-sniper/actions/workflows/ci.yml)
 
-| HUD und MFDs (`f29-headless hud-svg`) | Prozedurales Gelände, 120 × 120 km (`f29-headless terrain`) |
+| HUD und MFDs (`f29-headless hud-svg`) | Testgebiet TEST RANGE mit Seiten, Plätzen und Zielen, 500 × 500 km (`f29-headless theater-png`) |
 |---|---|
-| ![HUD](docs/images/hud.svg) | ![Gelände](docs/images/terrain.png) |
+| ![HUD](docs/images/hud.svg) | ![Testgebiet](docs/images/terrain.png) |
 
 ## Schnellstart
 
@@ -38,7 +40,8 @@ cargo run --release -p f29-app
 # ohne Menü gleich fliegen (auch mit --start oder --screenshot)
 cargo run --release -p f29-app -- --fly
 
-# anderer Seed = anderes Gelände, Start in der Verfolgeransicht
+# anderer Seed = andere Mission (das Gelände gibt das Gebiet vor), Start in der
+# Verfolgeransicht
 cargo run --release -p f29-app -- --seed 1234 --view chase
 
 # Luftstart statt Start auf der Bahn
@@ -78,7 +81,8 @@ cargo run --release -p f29-app -- --roster piloten.ron
 cargo run --release -p f29-app -- --theaters meine-karten --region "TEST RANGE"
 
 # Karteneditor für die Einsatzgebiete (docs/KARTENEDITOR.md);
-# ohne Angabe öffnet er die zuletzt bearbeitete Datei
+# ohne Angabe öffnet er die zuletzt bearbeitete Datei, eine fehlende legt er
+# beim Speichern an
 cargo run --release -p f29-editor
 cargo run --release -p f29-editor -- data/theaters/libyen.ron
 
@@ -174,8 +178,9 @@ Die Klänge entstehen zur Laufzeit per Synthese im Retro-Stil. Nur die beiden
 Ansagen für „PULL UP“ und „OVER G“ sind Samples: `crates/f29-audio/sounds/*.wav`
 (PCM, eingebettet). Vorerst CC0-Platzhalter aus Kenneys Voiceover Pack
 („Look out!“, „Hold!“), Herkunft in `crates/f29-audio/sounds/README.md`. Wer sie
-ersetzen will, legt dort eine andere PCM-WAV-Datei ab (8/16 Bit, beliebige
-Abtastrate; nur frei lizenzierte Aufnahmen, keine aus anderen Spielen).
+ersetzen will, legt dort eine andere WAV-Datei ab (einfaches PCM, 8/16 Bit,
+beliebige Abtastrate; das erweiterte Format „WAVE_FORMAT_EXTENSIBLE“ liest das
+Spiel nicht). Nur frei lizenzierte Aufnahmen, keine aus anderen Spielen.
 Hörproben ohne Spiel: `cargo run -p f29-headless -- sound --out sounds`.
 
 ## Werkzeuge ohne Grafik
@@ -185,7 +190,8 @@ cargo run --release -p f29-headless -- demo --seconds 300 --record flug.replay
 cargo run --release -p f29-headless -- replay flug.replay        # Hash-Prüfung
 cargo run --release -p f29-headless -- replay replays/last.replay # letzter Flug aus dem Spiel
 cargo run --release -p f29-headless -- hud-svg --seconds 30 --out hud.svg
-cargo run --release -p f29-headless -- terrain --seed 7 --out karte.ppm
+cargo run --release -p f29-headless -- terrain --out karte.ppm      # Gelände des Testgebiets, rot die Route
+cargo run --release -p f29-headless -- theater-png --theater data/test/test_range.ron --out gebiet.png  # Vorschau eines Gebiets
 cargo run --release -p f29-headless -- airfields --seed 7          # Flugplätze und Route
 cargo run --release -p f29-headless -- theater-check --theater data/test/test_range.ron  # Gebiet prüfen
 cargo run --release -p f29-headless -- sound --out sounds          # Klänge als WAV-Hörproben
@@ -197,7 +203,7 @@ cargo run --release -p f29-headless -- bench
 ```
 crates/
   f29-data/      Spieldaten (Flugzeugparameter)
-  f29-world/   Einsatzgebiete (Daten) und deterministisches Gelände
+  f29-world/     Einsatzgebiete (Daten) und deterministisches Gelände
   f29-core/      Simulationskern: Flugmodell, fester Tick, Replays – keine Engine
   f29-hud/       HUD und Instrumente als Vektor-Display-Liste
   f29-render/    engine-neutrale Geometrie: Terrain-Meshes, Modell, Palette
@@ -316,7 +322,7 @@ Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
       je 20; Kurzstrecken-SAM als SA-13 mit Infrarotsuchkopf (gemeinsamer
       optischer Suchkopf mit der Maverick); Ziele der Lenkwaffen als
       Bodenziel/Flugzeug/Täuschkörper (v0.2.9)
-- [x] Störer: ECM (M, ein/aus, sichtbarer) und Infrarotstörer (U, 30 s);
+- [x] Störer: ECM (heute 4, ein/aus, sichtbarer) und Infrarotstörer (heute 3, 30 s);
       stärkere SAMs, Start schon mit „RADAR ID“ (v0.2.9)
 - [x] SAMs nach Spieltest: Gefährlichkeit über Fahrt, Suchkegel und Resistenz
       gegen Täuschkörper – Querflug schüttelt die meisten ab, die neue moderne
@@ -325,7 +331,7 @@ Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
       Karte färbt feindliche Raketen nach Lenkart (v0.2.9)
 - ~~Flak~~ (gestrichen, Spielerentscheidung v0.2.9)
 
-### v0.3: Missionen
+### v0.3: Missionen *(bis auf den Flugzeugträger abgeschlossen)*
 - [x] Regelsets Kalter Krieg / Begrenzter Konflikt / Offener Krieg
       (`--rules`): wo und wie viel der Gegner feuert, Entdeckungskosten für
       die Wertung; MSN-Seite mit Regelset und Gebiet (v0.3)
@@ -342,7 +348,7 @@ Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
       Tag; Kalter Krieg: Angriff nur auf Ziele, die uns entdeckt haben, sonst
       ROE VIOLATION (v0.3)
 - [x] Flugprotokoll und Missionsende: Landung beendet die Mission,
-      Schleudersitz (Strg+E), Gebiet entscheidet über Rettung,
+      Schleudersitz (heute Shift+F10), Gebiet entscheidet über Rettung,
       Zwischenfall oder Gefangenschaft; Ergebnistafel (v0.3)
 - [x] Planquadrate in Lagebesprechung (Text und Karte) und auf der MSN-Seite
 - [x] Geländeart als Radarfaktor: Hügel und Gebirge verkürzen im Tiefflug die
@@ -355,14 +361,15 @@ Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
       (Planung)
 - [ ] Flugzeugträger
 
-### v0.4: Luftkampf
+### v0.4: Luftkampf *(abgeschlossen)*
 - [x] Etappe 1a: zwei feindliche Fliegerhorste, je fünf Jäger (MiG-21, MiG-29),
       Start bei Alarm, Abfangen, Patrouille, Verfolgen mit eigenem Radar,
       Rückflug und Landung; Karte (v0.2.9)
 - [x] Etappe 1b: Jäger in 3D, Radar-Aufschaltung auf Luftziele, Zielrahmen im
       AA-Modus (v0.2.9)
 - [x] HUD-Modus als Zielfilter (HUD seit v0.3 nur das gewählte Ziel, die Karte alle),
-      I/J/K/L wählen je Modus Jäger (AA), Bodenziele (AG) oder Landebahnen mit
+      die Richtungstasten (heute M , . -) wählen je Modus Jäger (AA),
+      Bodenziele (AG) oder Landebahnen mit
       FRIENDLY/HOSTILE (NAV); ein Erfassungskreis je Modus (AA ±10°, AG ±6°);
       Jäger als Punkt bis 15 km sichtbar; `--no-damage` (v0.2.9)
 - [x] Zielsystem vereinheitlicht: vier Stufen gemeldet (AWACS, gestrichelt) /
@@ -376,7 +383,7 @@ Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - [x] Etappe 3: Jäger feuern AA-8 (MiG-21) bzw. AA-10 (MiG-29, halbaktiv)
       und schießen mit der Kanone (Treffer kosten Schub, mit 15 % ein
       System); sie weichen Raketen querab bzw. mit Abschwung aus (v0.2.9)
-- [x] Weitwinkelsicht ohne Instrumentenbrett für den Luftkampf (Shift+F5,
+- [x] Weitwinkelsicht ohne Instrumentenbrett für den Luftkampf (heute C,
       v0.2.9)
 - ~~Radarwarnempfänger~~ (gestrichen, Spielerentscheidung v0.2.9)
 
@@ -397,7 +404,8 @@ Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - [x] Karteneditor, Teil 2: Flugplätze und Objekte setzen und bearbeiten, Ort
       aus der Ortsliste, Reichweiten und Ringe um die Basis
 - [ ] Karteneditor, Teil 3: Prüfungen anzeigen (Missionspaare, Radarabstand,
-      Schiffe auf Wasser; die Prüfung selbst kommt nach f29-core)
+      Schiffe auf Wasser); die Prüfung selbst gibt es schon als
+      `f29-headless theater-check`
 - [ ] Die vier Gebiete des Originals nach echter Geografie mit echten Namen:
       Libyen, Persischer Golf, Nordkap, Mitteleuropa (im Karteneditor)
 - [ ] Fertige Gebiete ins Programm einbetten (kein Datenordner nötig;
