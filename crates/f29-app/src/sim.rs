@@ -40,6 +40,17 @@ pub enum SimSystems {
     Present,
 }
 
+/// Ist `now` ein anderes Objekt als das zuletzt gesehene? Merkt es sich dann.
+/// So bauen die Darstellungen bei neuem Einsatzgebiet neu – der Seed genügt
+/// nicht, zwei Gebiete können denselben haben.
+pub fn is_new<T>(seen: &mut Option<Arc<T>>, now: &Arc<T>) -> bool {
+    let new = !seen.as_ref().is_some_and(|s| Arc::ptr_eq(s, now));
+    if new {
+        *seen = Some(now.clone());
+    }
+    new
+}
+
 /// Lage und Position zu einem Tick.
 #[derive(Debug, Clone, Copy)]
 pub struct Pose {

@@ -1,11 +1,13 @@
 //! Bodenziele als 3D-Modelle (M-010).
 
-use crate::sim::{SimState, SimSystems};
+use crate::sim::{SimState, SimSystems, is_new};
 use crate::terrain::{to_bevy_mesh, vertex_color_material};
 use crate::view::{WorldOrigin, place};
 use bevy::prelude::*;
 use f29_core::DVec3;
 use f29_render::target_mesh;
+use f29_world::Theater;
+use std::sync::Arc;
 
 pub struct TargetsPlugin;
 
@@ -23,8 +25,8 @@ impl Plugin for TargetsPlugin {
 
 #[derive(Resource, Default)]
 struct Targets {
-    /// Seed, für den die Ziele erzeugt wurden.
-    seed: Option<u64>,
+    /// Einsatzgebiet, für das die Ziele erzeugt wurden.
+    theater: Option<Arc<Theater>>,
     entities: Vec<Entity>,
     /// Material der Wracks (dunkel, ohne Eckfarben).
     wreck: Handle<StandardMaterial>,
@@ -45,14 +47,12 @@ fn spawn_targets(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let seed = state.sim.terrain().seed();
-    if targets.seed == Some(seed) {
+    if !is_new(&mut targets.theater, &state.sim.config().theater) {
         return;
     }
     for e in targets.entities.drain(..) {
         commands.entity(e).despawn();
     }
-    targets.seed = Some(seed);
     let material = materials.add(vertex_color_material());
     let [r, g, b] = f29_render::palette::srgb(0);
     targets.wreck = materials.add(StandardMaterial {
@@ -92,5 +92,39 @@ fn position_targets(
         if material.0 != *wanted {
             material.0 = wanted.clone();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::ecs::system::RunSystemOnce as _;
+    use f29_core::SimConfig;
+
+    /// Ein anderes Gebiet mit demselben Seed ersetzt die Modelle; eine neue
+    /// Mission im selben Gebiet lässt sie stehen.
+    #[test]
+    fn models_follow_the_theater() {
+        let mut world = World::new();
+        world.init_resource::<Targets>();
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<StandardMaterial>>();
+        world.insert_resource(SimState::new(SimConfig::new(1)));
+        let mut spawned = |change: &dyn Fn(&mut SimConfig)| {
+            let mut config = world.resource::<SimState>().sim.config().clone();
+            change(&mut config);
+            world.insert_resource(SimState::new(config));
+            world.run_system_once(spawn_targets).unwrap();
+            world.query_filtered::<Entity, With<TargetAnchor>>().iter(&world).collect::<Vec<_>>()
+        };
+        let all = spawned(&|_| {});
+        assert_eq!(all.len(), Theater::builtin().objects.len());
+        assert_eq!(spawned(&|c| c.seed = 2), all);
+        let fewer = spawned(&|c| {
+            let mut t = Theater::builtin().clone();
+            t.objects.pop();
+            c.theater = Arc::new(t);
+        });
+        assert_eq!(fewer.len(), all.len() - 1);
     }
 }

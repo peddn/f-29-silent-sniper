@@ -3,7 +3,7 @@
 //! legen.
 
 use crate::HUD_LAYER;
-use crate::sim::{SimState, SimSystems};
+use crate::sim::{SimState, SimSystems, is_new};
 use crate::view::layout_for;
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::RenderLayers;
@@ -13,9 +13,11 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::tasks::futures::check_ready;
 use bevy::tasks::{AsyncComputeTaskPool, Task};
 use bevy::window::PrimaryWindow;
+use f29_core::Sim;
 use f29_hud::{MapData, MapMode, MfdState, Rect};
 use f29_render::map_raster::{MapRaster, MapStyle};
 use f29_render::palette;
+use f29_world::Theater;
 use std::sync::Arc;
 
 /// Pixel je Kante der Kartenraster über das ganze Gebiet (500 km ⇒ ≈ 122 m/px).
@@ -42,9 +44,10 @@ pub struct MfdView(pub MfdState);
 /// (`None`, solange sie berechnet werden).
 #[derive(Resource, Default)]
 pub struct MapAssets {
-    /// Mission (Seed, Konfliktlage) bzw. Gelände, zu denen die Daten gehören.
+    /// Mission (Seed, Konfliktlage) und Einsatzgebiet, zu denen die Daten
+    /// gehören.
     mission: Option<(u64, f29_core::rules::Conflict)>,
-    seed: Option<u64>,
+    theater: Option<Arc<Theater>>,
     pub map: Option<Arc<MapData>>,
     /// Kartenraster je Modus: Höhenbild (Gitter), Satellitenbild.
     rasters: [Option<Arc<MapRaster>>; 2],
@@ -53,14 +56,22 @@ pub struct MapAssets {
 }
 
 impl MapAssets {
-    /// Mission, zu der [`MapAssets::map`] gehört.
-    pub fn mission(&self) -> Option<(u64, f29_core::rules::Conflict)> {
-        self.mission
+    /// Baut die Kartendaten bei neuer Mission oder neuem Gebiet neu; meldet
+    /// ein neues Gebiet.
+    fn update_map(&mut self, sim: &Sim) -> bool {
+        let config = sim.config();
+        let new_theater = is_new(&mut self.theater, &config.theater);
+        let mission = Some((config.seed, config.spawn.conflict));
+        if new_theater || self.mission != mission {
+            self.mission = mission;
+            self.map = Some(Arc::new(MapData::for_terrain(sim.terrain(), sim.route(), sim.targets())));
+        }
+        new_theater
     }
 
     /// Höhenbild des Geländes, sobald berechnet.
-    pub fn height_raster(&self) -> Option<&MapRaster> {
-        self.rasters[0].as_deref()
+    pub fn height_raster(&self) -> Option<&Arc<MapRaster>> {
+        self.rasters[0].as_ref()
     }
 }
 
@@ -103,21 +114,13 @@ fn setup(mut commands: Commands, mut assets: ResMut<MapAssets>, mut images: ResM
     ));
 }
 
-/// Baut bei neuer Mission die Kartendaten neu; startet bei neuem Gelände
-/// die Berechnung der Raster im Hintergrund und übernimmt fertige.
+/// Baut bei neuer Mission die Kartendaten neu; startet bei neuem Gebiet die Berechnung der Raster im Hintergrund und übernimmt fertige.
 fn load_maps(mut assets: ResMut<MapAssets>, state: Res<SimState>) {
-    let (sim, terrain) = (&state.sim, state.sim.terrain());
-    let mission = (sim.config().seed, sim.config().spawn.conflict);
-    if assets.mission != Some(mission) {
-        assets.mission = Some(mission);
-        assets.map = Some(Arc::new(MapData::for_terrain(terrain, sim.route(), sim.targets())));
-    }
-    if assets.seed != Some(terrain.seed()) {
-        assets.seed = Some(terrain.seed());
+    if assets.update_map(&state.sim) {
         assets.rasters = [None, None];
         let pool = AsyncComputeTaskPool::get();
         for (k, style) in [MapStyle::Height, MapStyle::Satellite].into_iter().enumerate() {
-            let t = terrain.clone();
+            let t = state.sim.terrain().clone();
             assets.raster_tasks[k] = Some(pool.spawn(async move {
                 MapRaster::build(&t, [0.0, 0.0], f29_core::nav::HALF_EXTENT_M, SAT_RASTER_N, style)
             }));
@@ -186,5 +189,33 @@ fn place_screens(
             SAT_VIEW_PX as usize,
         );
         image.data = Some(px);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use f29_core::SimConfig;
+
+    /// Neue Kartendaten bei neuer Mission und bei neuem Gebiet, auch wenn
+    /// Missions- und Gebietsseed dieselben sind; ein neues Geländebild nur
+    /// bei neuem Gebiet.
+    #[test]
+    fn map_follows_mission_and_theater() {
+        let mut assets = MapAssets::default();
+        let mut config = SimConfig::new(1);
+        assert!(assets.update_map(&Sim::new(config.clone())));
+        let first = assets.map.clone().unwrap();
+        assert!(!assets.update_map(&Sim::new(config.clone())));
+        assert!(Arc::ptr_eq(&first, assets.map.as_ref().unwrap()), "nichts neu");
+        let mut other = Theater::builtin().clone();
+        other.objects.pop();
+        config.theater = Arc::new(other);
+        assert!(assets.update_map(&Sim::new(config.clone())));
+        let second = assets.map.clone().unwrap();
+        assert_eq!(second.targets.len(), first.targets.len() - 1);
+        config.seed = 2;
+        assert!(!assets.update_map(&Sim::new(config)));
+        assert!(!Arc::ptr_eq(&second, assets.map.as_ref().unwrap()), "neue Mission");
     }
 }

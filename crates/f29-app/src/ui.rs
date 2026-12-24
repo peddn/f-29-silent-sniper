@@ -16,7 +16,7 @@ use crate::HUD_LAYER;
 use crate::menu::{self, Screen};
 use crate::mfd::MapAssets;
 use crate::roster::Duty;
-use crate::sim::{SimState, SimSystems};
+use crate::sim::{SimState, SimSystems, is_new};
 use crate::view::ViewSettings;
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::RenderTarget;
@@ -31,8 +31,10 @@ use bevy::window::PrimaryWindow;
 use f29_core::roster::{Mission, SLOTS};
 use f29_hud::arming::{Arming, ROWS, bay_rect};
 use f29_hud::intel::{self, Label, MapView};
-use f29_hud::{Align, Ink, MAX_OPTIONS, Page, Rect, debrief};
+use f29_hud::{Align, Ink, MAX_OPTIONS, MapData, Page, Rect, debrief};
+use f29_render::map_raster::MapRaster;
 use f29_render::palette;
+use std::sync::Arc;
 
 pub struct UiPlugin;
 
@@ -88,9 +90,9 @@ struct Ui {
     camera: Entity,
     font: Handle<Font>,
     title: Handle<Image>,
-    /// Geländebild der Lagebesprechung und der Ausschnitt, den es zeigt.
+    /// Geländebild der Lagebesprechung und was es zeigt.
     intel_map: Handle<Image>,
-    intel_shown: Option<MapView>,
+    intel_shown: Option<(MapView, Arc<MapRaster>)>,
     shown: Option<Content>,
     root: Option<Entity>,
 }
@@ -257,13 +259,21 @@ fn intel_map(
     mut ui: ResMut<Ui>,
     mut images: ResMut<Assets<Image>>,
 ) {
-    if state.menu != Some(Screen::Intel) || ui.intel_shown == intel.view {
+    let wanted = intel.view.zip(maps.height_raster().cloned());
+    let same = match (&ui.intel_shown, &wanted) {
+        (Some((v, r)), Some((view, raster))) => v == view && Arc::ptr_eq(r, raster),
+        (shown, wanted) => shown.is_none() && wanted.is_none(),
+    };
+    if state.menu != Some(Screen::Intel) || same {
         return;
     }
-    let (Some(view), Some(raster)) = (intel.view, maps.height_raster()) else { return };
     if let Some(mut image) = images.get_mut(&ui.intel_map) {
-        image.data = Some(raster.render_view(view.center, 0.0, view.half, MAP_PX as usize));
-        ui.intel_shown = intel.view;
+        // Schwarz, solange das Bild eines neuen Gebiets berechnet wird.
+        image.data = Some(match &wanted {
+            Some((view, raster)) => raster.render_view(view.center, 0.0, view.half, MAP_PX as usize),
+            None => [0, 0, 0, 255].repeat((MAP_PX * MAP_PX) as usize),
+        });
+        ui.intel_shown = wanted;
     }
 }
 
@@ -271,7 +281,8 @@ fn intel_map(
 /// Route, beim Wechsel der Themen bleibt er.
 #[derive(Resource, Default)]
 pub struct IntelView {
-    mission: Option<(u64, f29_core::rules::Conflict)>,
+    /// Kartendaten, zu denen der Ausschnitt gehört.
+    map: Option<Arc<MapData>>,
     pub view: Option<MapView>,
 }
 
@@ -287,10 +298,9 @@ fn intel_input(
     buttons: Res<ButtonInput<MouseButton>>,
     mut intel: ResMut<IntelView>,
 ) {
-    let Some(map) = maps.map.as_deref() else { return };
+    let Some(map) = &maps.map else { return };
     let bound = f29_core::nav::HALF_EXTENT_M;
-    if intel.mission != maps.mission() {
-        intel.mission = maps.mission();
+    if is_new(&mut intel.map, map) {
         intel.view = Some(MapView::fit(map, bound));
     }
     let cursor = cursor_px(&window);
