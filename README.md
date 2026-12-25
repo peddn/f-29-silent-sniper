@@ -13,16 +13,16 @@ jeder Auflösung scharf bleibt.
 **Status:** Spielbar vom Dienstplan bis zur Nachbesprechung: Aufträge mit Briefing und
 Bewaffnung, Start und Landung, Bomben, Lenkwaffen und Kanone, feindliche Radare, Raketen
 und Jäger, Wertung und Laufbahn mit Rängen und Orden. Freiflug (v0.1), Angriff und Tarnung
-(v0.2) und Luftkampf (v0.4) sind abgeschlossen. Als Nächstes: die vier Einsatzgebiete nach
-echter Geografie, dazu fehlen noch Flugzeugträger, Titelgrafik, Musik und der Test am
-echten Joystick. Bis dahin fliegt man im Testgebiet TEST RANGE. Einzelheiten in der
+(v0.2) und Luftkampf (v0.4) sind abgeschlossen. Geflogen wird in Libyen, nach echter
+Geografie. Als Nächstes: die übrigen drei Einsatzgebiete; dazu fehlen noch Flugzeugträger,
+Titelgrafik, Musik und der Test am echten Joystick. Einzelheiten in der
 [Roadmap](#roadmap).
 
 [![CI](https://github.com/peddn/f-29-silent-sniper/actions/workflows/ci.yml/badge.svg)](https://github.com/peddn/f-29-silent-sniper/actions/workflows/ci.yml)
 
-| HUD und MFDs (`f29-headless hud-svg`) | Testgebiet TEST RANGE mit Seiten, Plätzen und Zielen, 500 × 500 km (`f29-headless theater-png`) |
+| HUD und MFDs (`f29-headless hud-svg`) | Einsatzgebiet Libyen mit Seiten, Plätzen und Zielen (`f29-headless theater-png`) |
 |---|---|
-| ![HUD](docs/images/hud.svg) | ![Testgebiet](docs/images/terrain.png) |
+| ![HUD](docs/images/hud.svg) | ![Libyen](docs/images/terrain.png) |
 
 ## Schnellstart
 
@@ -406,7 +406,7 @@ Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - [x] Karteneditor, Teil 3: Prüfungen anzeigen (Missionspaare, Radarabstand,
       Schiffe auf Wasser), auch als `f29-headless theater-check`
 - [ ] Die vier Gebiete des Originals nach echter Geografie mit echten Namen:
-      Libyen, Persischer Golf, Nordkap, Mitteleuropa (im Karteneditor)
+      Persischer Golf, Nordkap, Mitteleuropa (fertig: Libyen)
 - [ ] Fertige Gebiete ins Programm einbetten (kein Datenordner nötig;
       `data/theaters/` bleibt für eigene Gebiete)
 - [x] Konfliktstufen von „Spannung“ bis „offener Krieg“ mit unterschiedlichen

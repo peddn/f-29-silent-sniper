@@ -168,14 +168,16 @@ Gebirge, Wüste, Wald, Städte und Seiten von Hand.
 
 Die Unterlagen der vier Gebiete liegen nicht im Repository. Sie entstehen aus
 Natural Earth (gemeinfrei), azimutal abstandstreu um den Mittelpunkt des
-Gebiets (Kugel, R = 6371 km; Maßstabsfehler in den Ecken unter 0,1 %):
+Gebiets (Kugel, R = 6371 km), dazu Höhen aus den freien Terrarium-Kacheln.
+Wie im Original darf die Karte **gestaucht** sein: Bei 2,4 zeigt sie 1200 km
+der Wirklichkeit auf 500 km; Orte liegen dann entsprechend enger.
 
-| Gebiet | Mittelpunkt | Gedacht als eigene Basis |
-|---|---|---|
-| Libyen | 31,4° N 20,6° O | erfunden, in der Wüste südlich von Benghazi |
-| Persischer Golf | 26,3° N 55,9° O | Ras al-Khaimah |
-| Nordkap | 69,5° N 31,3° O | Kirkenes |
-| Mitteleuropa | 50,6° N 10,2° O | Rhein-Main |
+| Gebiet | Mittelpunkt | Stauchung | Eigene Basis |
+|---|---|---|---|
+| Libyen (fertig) | 31,9° N 17,8° O | 2,4 | erfundene Insel vor dem Golf von Sidra, später Träger |
+| Persischer Golf | 26,3° N 55,9° O | offen | Ras al-Khaimah |
+| Nordkap | 69,5° N 31,3° O | offen | Kirkenes |
+| Mitteleuropa | 50,6° N 10,2° O | offen | Rhein-Main |
 
 Missionsziele liegen 80–220 km von der eigenen Basis (M-031); der Ausschnitt
 ist deshalb um die Basis gewählt.
