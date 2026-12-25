@@ -1401,6 +1401,11 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   gewählten Objekt, bei der Heimatbasis und beim erfassten Ziel; die beiden
   Aufträge beschreibt das Briefing zusätzlich mit je einem Absatz aus einer
   eigenen Textdatei. Ortsbeschriftungen auf der Karte gibt es nicht.
+  **Libyen** (aus Bildern der Lagebesprechung): Die Karte zeigt die ganze
+  libysche Küste von Tripolis bis hinter Derna mit Malta, Südsizilien und
+  Westkreta und reicht im Süden bis in die Sahara. Sie bildet damit etwa das
+  Zweieinhalbfache ihrer Kantenlänge ab, gleichmäßig verkleinert. Gestartet
+  und gelandet wird unter anderem auf einem Träger vor dem Golf von Sidra.
 - **Referenzstelle:** f19re `src_start/stgen.c` (`missionGenerate`,
   `parseWorld`, `runGenerator`, `findOrPlaceItem`, `formatGridRef`),
   `src_start/stparse.c` (Geländekacheln), `src_en/egcombat.c` (Rasterzellen in
@@ -1448,6 +1453,14 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     Briefing („NO MISSION TARGETS“) statt einer leeren Seite. Die
     Pilotenakte merkt sich das Gebiet. `f29-headless theater-png` zeigt eine
     Vorschau einer Datei.
+  - **Libyen** (`data/theaters/libyen.ron`): derselbe Ausschnitt wie im
+    Original, aus echter Geografie 2,4-fach verkleinert (Mitte 31,9° N
+    17,8° O). Küste, Gebirge, Orte und Anlagen der 1980er sind echt, die
+    Stellungen und ihre Stärke eigene Festlegungen. Eigene Basis ist eine
+    kleine erfundene Insel vor dem Golf, bis es Träger gibt; von dort sind
+    beide Küsten erreichbar. Feindliche Horste: Idris, Benina, Brega, Martubah,
+    Sabha. Vor der Küste und im ganzen Golf ist das Meer feindlich, nördlich
+    davon neutral.
   - **Testgebiet** „TEST RANGE“ (`data/test/test_range.ron`, eingebaut):
     jede Geländeart, jede Seite, Heimatbasis, drei feindliche Horste, jede
     Objektklasse, etwa 90 Objekte; Grundlage aller Tests
@@ -1490,7 +1503,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     Wegpunkt im Flugplan, auf ihrer Karte das 100-km-Gitter mit den
     Buchstaben (eingezoomt unter 60 km halber Breite auch die 10-km-Felder),
     auf der MSN-Seite das eigene Planquadrat neben dem Gebiet.
-- **Abweichungen:** vorerst nur das Testgebiet; feste Startbasis, die auch
+- **Abweichungen:** vorerst nur Libyen und das Testgebiet; feste Startbasis, die auch
   Landeplatz der Route ist, kein Träger; Primärziel ist das nähere statt des
   weiter entfernten Ziels; die Gegnerqualität ändert weder Bodeneinheiten
   noch Stellungen, Patrouillen stehen nicht bereit (M-022);
@@ -1503,8 +1516,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
   Größe, Buchstaben ab „A“ statt gebietstypischer Kennungen, zusätzlich auf
   der Karte der Lagebesprechung und der MSN-Seite; Richtung und Entfernung von
   der Basis bleiben im Briefing.
-- **Status:** teilweise (im Karteneditor fehlen noch die Prüfungen; die vier
-  Gebiete fehlen).
+- **Status:** teilweise (Persischer Golf, Nordkap und Mitteleuropa fehlen).
 
 ### M-032 Missionsauftrag, Bewaffnung und Auswertung
 

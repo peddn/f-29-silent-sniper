@@ -275,6 +275,18 @@ mod tests {
         assert!((0.0..=100.0).contains(&s.ew_coverage_pct) && s.ew_coverage_pct > 0.0);
     }
 
+    /// Die mitgelieferten Gebiete sind lesbar und ohne Warnung.
+    #[test]
+    fn shipped_theaters_have_no_warnings() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/theaters");
+        let (theaters, errors) = Theater::load_dir(&dir);
+        assert!(errors.is_empty() && !theaters.is_empty(), "{errors:?}");
+        for t in &theaters {
+            let r = check(t);
+            assert_eq!(r.warnings().count(), 0, "{}: {:#?}", t.name, r.findings);
+        }
+    }
+
     /// Jede Prüfung schlägt an, wo sie soll, und nennt den Eintrag.
     #[test]
     fn flaws_are_found() {
