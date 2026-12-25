@@ -671,7 +671,7 @@ Jeder Eintrag beschreibt den heutigen Stand; den Verlauf zeigt git.
     verliert nichts, die Außensicht ist dunkel und bläulich.
   - **Anzeige:** HUD-Zielrahmen (M-014, M-017), zivile durchgekreuzt, außerhalb
     des Glases ein Randpfeil; Zeile mit Radar, Blickrichtung, Entfernung;
-    TGT-Seite mit Zielbild, Name, Klasse (zivil „DO NOT ATTACK“), Rolle,
+    TGT-Seite mit Zielbild, Name, Ort, Klasse (zivil „DO NOT ATTACK“), Rolle,
     Entfernung, Peilung, Sensor.
   - **Zielkamera** (`crates/f29-app/src/tgt_camera.rs`): eine 3D-Kamera unter dem
     Rumpf zoomt auf die Zielmitte, bis das Ziel knapp die halbe Bildhöhe füllt;

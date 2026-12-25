@@ -478,6 +478,31 @@ fn mfd_pages_stay_above_the_page_bar() {
     }
 }
 
+/// Lange Namen bleiben auf der Ziel-Seite im Rand und laufen nicht in die
+/// Rolle rechts; der Ort steht in eigener Zeile.
+#[test]
+fn long_target_names_fit_the_target_page() {
+    let mut fd = sample();
+    let layout = ScreenLayout::cockpit(16.0 / 9.0);
+    let screen = layout.mfd_layout().expect("Brett").right_screen;
+    let edge = screen.max[0] - (screen.max[0] - screen.min[0]) * 0.05;
+    let render = |fd: &FlightData| {
+        let mut dl = DisplayList::default();
+        crate::pages::target(&mut dl, fd, screen, HudMode::AirToGround, true);
+        dl
+    };
+    let t = fd.target.as_mut().expect("Ziel gewählt");
+    (t.short, t.place, t.role) = ("COMMAND", "", f29_core::targets::TargetRole::Secondary);
+    let plain = render(&fd).lines.len();
+    let t = fd.target.as_mut().unwrap();
+    t.short = "COMMAND POST OF THE NORTHERN AIR DEFENSE DISTRICT";
+    let long = render(&fd);
+    assert!(long.lines.iter().all(|l| l.a[0].max(l.b[0]) <= edge + 1e-4), "Name ragt über den Rand");
+    assert!(long.lines.len() > plain, "mehr vom Namen, wo Platz ist");
+    fd.target.as_mut().unwrap().place = "BENGHAZI";
+    assert!(render(&fd).lines.len() > long.lines.len(), "Ort fehlt");
+}
+
 #[test]
 fn every_mfd_page_draws_inside_its_screen() {
     let fd = sample();

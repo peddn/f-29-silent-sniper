@@ -28,6 +28,9 @@ pub struct TargetInfo {
     /// Index in [`Sim::targets`].
     pub index: usize,
     pub name: &'static str,
+    /// Name ohne Ort und Ort allein (leer ohne Ort), für knappe Anzeigen.
+    pub short: &'static str,
+    pub place: &'static str,
     pub class: TargetClass,
     /// Zivil oder befreundet: nicht angreifen.
     pub civilian: bool,
@@ -686,6 +689,8 @@ impl Sim {
             Some(TargetInfo {
                 index: i,
                 name: t.name,
+                short: t.short_name(),
+                place: t.place,
                 class: t.class,
                 civilian: t.civilian,
                 role: t.role,
