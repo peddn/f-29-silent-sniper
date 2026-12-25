@@ -47,6 +47,14 @@ fn row(dl: &mut DisplayList, f: &Frame, y: f32, name: &str, value: &str, ink: In
     dl.text_mid([f.x1, y], f.txt * 0.85, Align::Right, value, ink);
 }
 
+/// Kopfzeile der Angaben: links der Name, gekürzt, wo rechts etwas steht.
+fn name_row(dl: &mut DisplayList, f: &Frame, y: f32, name: &str, right: &str, ink: Ink) {
+    let size = f.txt * 0.85;
+    let room = f.x1 - f.x0 - if right.is_empty() { 0.0 } else { text_width(right, size) + f.txt };
+    dl.text_mid([f.x0, y], f.txt, Align::Left, fit(name, room, f.txt), Ink::Mfd);
+    dl.text_mid([f.x1, y], size, Align::Right, right, ink);
+}
+
 /// Seitenleiste am unteren Rand: alle Seiten, die aktive gerahmt.
 pub(crate) fn page_bar(dl: &mut DisplayList, screen: Rect, active: RightPage) {
     let w = screen.max[0] - screen.min[0];
@@ -578,7 +586,7 @@ pub(crate) fn target(dl: &mut DisplayList, fd: &FlightData, screen: Rect, mode: 
         dl.line(a, [a[0] - dx * tick, a[1] - dy * tick], Ink::MfdDim);
     }
     // Zustand, Bild (`Some(true)`: optisch, `Some(false)`: nur Radarmarke)
-    // und Angaben: Name, rechts daneben, dann drei Zeilen.
+    // und Angaben: Name, rechts daneben, dann bis zu vier Zeilen.
     let (status, image, rows) = match mode {
         HudMode::AirToGround => ground_target(dl, fd, c, half, img, screen, camera_feed),
         _ => match if mode == HudMode::Nav { &fd.runway_target } else { &fd.air_target } {
@@ -592,6 +600,7 @@ pub(crate) fn target(dl: &mut DisplayList, fd: &FlightData, screen: Rect, mode: 
                         ("RANGE", format!("{:.1} KM", units::m_to_km(t.range))),
                         ("BEARING", format!("{:03}", heading_deg(t.bearing))),
                         ("CLOSURE", format!("{:+.0} M/S", t.closure_mps)),
+                        ("", String::new()),
                     ],
                 )),
             ),
@@ -617,23 +626,16 @@ pub(crate) fn target(dl: &mut DisplayList, fd: &FlightData, screen: Rect, mode: 
 
     // Angaben
     let step = f.txt * 1.35;
-    let mut y = img.min[1] - step * 0.9;
+    let y = img.min[1] - step * 0.9;
     if let Some((name, right, lines)) = rows {
-        dl.text_mid([f.x0, y], f.txt, Align::Left, name, Ink::Mfd);
-        dl.text_mid([f.x1, y], f.txt * 0.85, Align::Right, right, Ink::Warning);
-        for (label, value) in lines {
-            y -= step;
-            if !label.is_empty() {
-                row(dl, &f, y, label, &value, Ink::Mfd);
-            }
+        name_row(dl, &f, y, name, right, Ink::Warning);
+        for (k, (label, value)) in lines.iter().enumerate().filter(|(_, l)| !l.1.is_empty()) {
+            row(dl, &f, y - step * (k as f32 + 1.0), label, value, Ink::Mfd);
         }
-        y -= step;
-    } else {
-        y -= step * 4.0;
     }
     let radar = if fd.radar_on { "ON" } else { "OFF" };
     let ink = if fd.radar_on { Ink::Warning } else { Ink::MfdDim };
-    row(dl, &f, y, &format!("LOOK {}", fd.look.label()), &format!("RADAR {radar}"), ink);
+    row(dl, &f, y - step * 5.0, &format!("LOOK {}", fd.look.label()), &format!("RADAR {radar}"), ink);
 }
 
 /// TGT-Seite mit gewählter Aufklärungskamera (M-032): ihr Bild entlang der
@@ -670,12 +672,14 @@ fn recon_camera(dl: &mut DisplayList, fd: &FlightData, cam: CameraInfo, screen: 
     }
     let step = f.txt * 1.35;
     let mut y = img.min[1] - step * 0.9;
-    let (name, range) = fd
-        .target
-        .as_ref()
-        .map_or(("NO TARGET", String::new()), |t| (t.name, format!("{:.1} KM", units::m_to_km(t.range))));
-    dl.text_mid([f.x0, y], f.txt, Align::Left, name, Ink::Mfd);
-    dl.text_mid([f.x1, y], f.txt * 0.85, Align::Right, &range, Ink::Mfd);
+    let (name, place, range) = fd.target.as_ref().map_or(("NO TARGET", "", String::new()), |t| {
+        (t.short, t.place, format!("{:.1} KM", units::m_to_km(t.range)))
+    });
+    name_row(dl, &f, y, name, &range, Ink::Mfd);
+    y -= step;
+    if !place.is_empty() {
+        row(dl, &f, y, "PLACE", place, Ink::Mfd);
+    }
     y -= step;
     row(dl, &f, y, "PHOTOS", &cam.photos.to_string(), Ink::Mfd);
     y -= step;
@@ -691,7 +695,7 @@ fn sensor_status(optical: bool, radar: bool) -> &'static str {
     }
 }
 
-type TargetRows = (&'static str, &'static str, [(&'static str, String); 3]);
+type TargetRows = (&'static str, &'static str, [(&'static str, String); 4]);
 
 /// Bodenziel der TGT-Seite: Drahtgitterbild (ohne Kamera) bzw. Radarmarke
 /// und Angaben; liefert Zustand und Zeilen, das Bild zeichnet es selbst.
@@ -729,8 +733,9 @@ fn ground_target(
         class,
         ("RANGE", format!("{:.1} KM", units::m_to_km(t.range))),
         ("BEARING", format!("{:03}", heading_deg(t.bearing))),
+        ("PLACE", t.place.into()),
     ];
-    (status, Some(t.optical), Some((t.name, role, rows)))
+    (status, Some(t.optical), Some((t.short, role, rows)))
 }
 
 /// WPN-CAM-Seite: Bild der jüngsten Waffe mit Fernsehsuchkopf (Maverick) im
@@ -768,10 +773,9 @@ pub(crate) fn weapon_cam(dl: &mut DisplayList, fd: &FlightData, screen: Rect, ca
     }
     let step = f.txt * 1.35;
     let y = img.min[1] - step * 0.9;
-    dl.text_mid([f.x0, y], f.txt, Align::Left, cam.kind.label(), Ink::Mfd);
-    if let Some((i, range)) = cam.tracking {
-        let name = fd.target.filter(|t| t.index == i).map_or("", |t| t.name);
-        dl.text_mid([f.x1, y], f.txt * 0.85, Align::Right, name, Ink::Mfd);
+    let tracked = |i| fd.target.filter(|t| t.index == i).map_or("", |t| t.short);
+    name_row(dl, &f, y, cam.kind.label(), cam.tracking.map_or("", |(i, _)| tracked(i)), Ink::Mfd);
+    if let Some((_, range)) = cam.tracking {
         row(dl, &f, y - step, "RANGE", &format!("{:.1} KM", units::m_to_km(range)), Ink::Mfd);
     }
 }
