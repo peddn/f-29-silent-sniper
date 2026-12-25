@@ -403,9 +403,8 @@ Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
       Wasser aus Maske, Landschaftsvorschau mit dem Code des Spiels
 - [x] Karteneditor, Teil 2: Flugplätze und Objekte setzen und bearbeiten, Ort
       aus der Ortsliste, Reichweiten und Ringe um die Basis
-- [ ] Karteneditor, Teil 3: Prüfungen anzeigen (Missionspaare, Radarabstand,
-      Schiffe auf Wasser); die Prüfung selbst gibt es schon als
-      `f29-headless theater-check`
+- [x] Karteneditor, Teil 3: Prüfungen anzeigen (Missionspaare, Radarabstand,
+      Schiffe auf Wasser), auch als `f29-headless theater-check`
 - [ ] Die vier Gebiete des Originals nach echter Geografie mit echten Namen:
       Libyen, Persischer Golf, Nordkap, Mitteleuropa (im Karteneditor)
 - [ ] Fertige Gebiete ins Programm einbetten (kein Datenordner nötig;

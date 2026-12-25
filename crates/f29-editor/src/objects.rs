@@ -7,11 +7,7 @@ use f29_world::{AirfieldKind, TargetClass, Theater};
 use std::path::Path;
 
 /// Ein Flugplatz oder Objekt, als Index in `airfields` bzw. `objects`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Item {
-    Airfield(usize),
-    Object(usize),
-}
+pub use f29_core::theater_check::Item;
 
 /// Was „Setzen“ anlegt: einen feindlichen Horst oder ein Objekt.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

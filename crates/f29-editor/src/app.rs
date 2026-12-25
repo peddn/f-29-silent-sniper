@@ -1,6 +1,7 @@
 //! Oberfläche des Karteneditors (egui): links Werkzeuge, in der Mitte die
 //! Karte, oben Datei und Verlauf, unten die Lage unter der Maus.
 
+use crate::check::{self, Checked};
 use crate::edit::{self, History, Paint};
 use crate::objects::{self, Item, Kind, Place};
 use crate::preview;
@@ -12,6 +13,7 @@ use eframe::egui::{
 use f29_core::mission::{MAX_RANGE_M, MIN_RANGE_M};
 use f29_core::nav::grid_square;
 use f29_core::targets::air_defense;
+use f29_core::theater_check::RADAR_MIN_HOME_M;
 use f29_render::palette;
 use f29_world::airfield::dimensions;
 use f29_world::theater::{CELL_M, GRID_N, Grid, SIZE_M, THEATER_DIR};
@@ -25,9 +27,6 @@ const ZOOM_MIN: f32 = 1.0;
 const ZOOM_MAX: f32 = 64.0;
 /// So nah (Pixel) muss ein Klick an einem Flugplatz oder Objekt liegen.
 const PICK_PX: f64 = 8.0;
-/// Feindliche Radare mindestens so weit von der eigenen Basis (GEBIETSFORMAT,
-/// „Was ein gutes Gebiet beachtet“); kommt mit den Prüfungen nach f29-core.
-const RADAR_MIN_HOME_M: f64 = 35_000.0;
 
 fn ground_name(g: Ground) -> &'static str {
     match g {
@@ -225,6 +224,8 @@ pub struct Editor {
     /// Orte aus der Ortsliste der Unterlage.
     places: Vec<Place>,
     show_ranges: bool,
+    /// Befunde der Gebietsprüfung.
+    checked: Checked,
     /// Element, auf das die Karte im nächsten Bild zentriert.
     center_on: Option<Item>,
     dialog: Dialog,
@@ -283,6 +284,7 @@ impl Editor {
             pending: None,
             places: Vec::new(),
             show_ranges: true,
+            checked: Checked::default(),
             center_on: None,
             dialog: Dialog::None,
             message: String::new(),
@@ -499,6 +501,11 @@ impl Editor {
             self.worker.request(&self.theater);
             self.preview_of = Some(self.theater.clone());
         }
+        // Erst am Ende eines Strichs oder Ziehens prüfen, sonst flackern die
+        // Befunde unter der Maus.
+        if !ctx.input(|i| i.pointer.any_down()) {
+            self.checked.update(&self.theater);
+        }
         let title = format!(
             "F-29 Karteneditor – {} ({}){}",
             self.theater.name,
@@ -654,6 +661,10 @@ impl Editor {
                 self.dialog = Dialog::Seed(self.theater.seed.to_string());
             }
         });
+        if let Some(it) = self.checked.show(ui).filter(|&it| objects::exists(&self.theater, it)) {
+            self.layer = Layer::Objects;
+            (self.selected, self.center_on) = (Some(it), Some(it));
+        }
         ui.separator();
 
         ui.heading("Bearbeiten");
@@ -1098,7 +1109,7 @@ impl Editor {
         }
     }
 
-    /// Ringe um die Basis, Reichweiten, Bahnen, Objekte, Auswahl.
+    /// Ringe um die Basis, Reichweiten, Bahnen, Objekte, Befunde, Auswahl.
     fn draw_items(&self, painter: &egui::Painter, map: Rect) {
         let px = |m: f64| (m / SIZE_M) as f32 * map.width();
         let t = &self.theater;
@@ -1124,6 +1135,10 @@ impl Editor {
                     );
                 }
             }
+        }
+        for (it, level) in self.checked.marks().filter(|&(it, _)| objects::exists(t, it)) {
+            let [n, e] = objects::pos(t, it);
+            painter.circle_stroke(Self::screen(map, n, e), 12.0, (2.5, check::color(level)));
         }
         let font = FontId::proportional(12.0);
         let labels = self.zoom >= 8.0 || (self.layer == Layer::Objects && self.zoom >= 5.0);
