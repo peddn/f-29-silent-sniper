@@ -457,6 +457,27 @@ fn configuration_rows_do_not_move() {
     assert!((lowest(&fd) - with_gear).abs() < 1e-6, "AIRBRAKE rutscht bei eingefahrenem Fahrwerk");
 }
 
+/// Keine Seite des rechten MFDs schreibt in die Seitenleiste am unteren Rand.
+#[test]
+fn mfd_pages_stay_above_the_page_bar() {
+    let fd = sample();
+    let layout = ScreenLayout::cockpit(16.0 / 9.0);
+    let screen = layout.mfd_layout().expect("Brett").right_screen;
+    let top = screen.min[1] + (screen.max[1] - screen.min[1]) * crate::pages::PAGE_BAR;
+    let low = |dl: &DisplayList| {
+        let below = |p: [f32; 2]| screen.contains(p) && p[1] > screen.min[1] + 1e-4 && p[1] < top;
+        dl.lines.iter().filter(|l| below(l.a) || below(l.b)).count()
+    };
+    let mut state = MfdState::default();
+    for page in RightPage::ALL {
+        state.right_page = page;
+        let opts = HudOptions { show_hud: false, show_panel: true, mfd: state, ..HudOptions::default() };
+        let mut bar = DisplayList::default();
+        crate::pages::page_bar(&mut bar, screen, page);
+        assert_eq!(low(&build(&fd, &layout, &opts, None)), low(&bar), "{page:?} ragt in die Seitenleiste");
+    }
+}
+
 #[test]
 fn every_mfd_page_draws_inside_its_screen() {
     let fd = sample();
