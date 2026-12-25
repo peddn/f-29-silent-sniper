@@ -11,6 +11,7 @@
 //! Ohne Angabe öffnet er die zuletzt bearbeitete Datei mit ihrer Unterlage.
 
 mod app;
+mod check;
 mod edit;
 mod objects;
 mod preview;

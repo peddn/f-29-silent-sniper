@@ -46,7 +46,7 @@ startet wie beim ersten Mal.
 | Landschaftsvorschau | fertig |
 | Flugplätze und Objekte setzen, verschieben, bearbeiten, Ort aus der Ortsliste | fertig |
 | Reichweiten, Ringe um die Basis | fertig |
-| Prüfungen (Missionspaare, Radarabstand, Schiffe auf Wasser) | folgt |
+| Prüfungen (Missionspaare, Radarabstand, Schiffe auf Wasser) | fertig |
 
 ## Fenster
 
@@ -127,6 +127,23 @@ SHORAD (rot) mit den Reichweiten des Spiels (`f29_core::radar`), um die
 eigene Basis der Ring für feindliche Radare (35 km, orange) und das
 Missionsband (80 und 220 km, blau).
 
+## Prüfung
+
+Der Editor prüft das Gebiet nach jeder Änderung mit den Regeln des Spiels
+(`docs/GEBIETSFORMAT.md`, „Was ein gutes Gebiet beachtet“), beim Malen und
+Ziehen am Ende des Strichs. Oben in der Seitenleiste steht das Ergebnis:
+
+- **Warnungen** (orange): spielt sich falsch, z. B. „Schiff an Land“ oder
+  „COLD WAR: keine Mission möglich“. **Hinweise** (hellgrau): ungewöhnlich.
+- Ein Klick auf einen Befund wählt den Flugplatz oder das Objekt und
+  zentriert die Karte darauf; auf der Karte tragen sie einen Ring in der Farbe
+  des Befunds. Befunde ohne Eintrag gelten dem ganzen Gebiet.
+- **Kennzahlen** (aufklappen): verschiedene Zielpaare je Konfliktstufe,
+  Missionsziele im Band, Radare, Horste und Jäger, Abdeckung durch
+  Frühwarnradare.
+
+Speichern lässt sich ein Gebiet auch mit Befunden.
+
 ## Ansicht
 
 - **Zellen:** jede Rasterzelle in der Farbe ihrer Geländeart (Palette des
@@ -169,5 +186,6 @@ ist deshalb um die Basis gewählt.
 2. „Wasser aus Maske“, dann Gelände malen; in der Landschaftsansicht prüfen.
 3. Seiten malen.
 4. Eigene Basis an ihren Platz ziehen, feindliche Horste und Objekte setzen.
-5. Speichern und probefliegen:
+5. Warnungen der Prüfung beheben, bis je Konfliktstufe genug Zielpaare da sind.
+6. Speichern und probefliegen:
    `cargo run -p f29-app -- --theaters data/theaters --region NAME --start air`.
